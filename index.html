@@ -1,0 +1,2622 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0d0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Home Bar</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bar: {
+              bg: '#0f0d0b',
+              card: '#1a1613',
+              elevated: '#241f1a',
+              border: '#322a23',
+              amber: '#f59e0b',
+              gold: '#d97706',
+              cream: '#f5f0e8',
+              muted: '#a39585'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f0d0b;
+      color: #f5f0e8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(5.2rem + env(safe-area-inset-bottom));
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30">
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-xl bg-bar-elevated border border-amber-500/40 text-sm font-medium text-bar-cream shadow-2xl transition-all max-w-[90vw] text-center"></div>
+
+  <!-- Entry / Household Setup Screen -->
+  <div id="entry-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-bar-card border border-bar-border rounded-2xl p-6 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center overflow-hidden">
+          <img src="./icon.png" alt="Home Bar" class="w-12 h-12 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hidden text-3xl">🥃</span>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-bar-cream">Home Bar</h1>
+        <p class="text-sm text-bar-muted">Enter your household bar code and your name to sync inventory, recipes, and tasting notes.</p>
+      </div>
+
+      <form id="entry-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Household Bar Code</label>
+          <input id="entry-household" type="text" required placeholder="e.g. our-home-bar"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
+          <p class="text-[11px] text-bar-muted mt-1">Use the same code on your phone and Val's phone to share the live bar.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Your Name</label>
+          <input id="entry-name" type="text" required placeholder="e.g. Val or Alex"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <button type="submit" id="entry-submit"
+          class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition active:scale-[0.99]">
+          Open Bar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="hidden max-w-5xl mx-auto">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-bar-bg/90 backdrop-blur-md border-b border-bar-border px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0 overflow-hidden">
+          <img src="./icon.png" alt="" class="w-6 h-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="hidden text-base">🥃</span>
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-bar-name" class="text-base font-bold leading-tight truncate">Home Bar</h1>
+          <p id="header-stats" class="text-[11px] text-bar-muted truncate">Connecting…</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-jigger" title="Jigger Cheat Sheet"
+          class="px-2.5 py-1.5 rounded-lg bg-bar-card border border-bar-border text-xs font-medium text-bar-muted hover:text-bar-cream hover:border-amber-500/40 transition">
+          ⚖️ Jigger
+        </button>
+        <button id="btn-switch-user"
+          class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-400 hover:bg-amber-500/25 transition flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="header-user-name">User</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Empty Bar Seed Banner -->
+    <div id="seed-banner" class="hidden mx-4 mt-4 p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-bold text-amber-300">Ready to backfill your bar?</h2>
+        <p class="text-xs text-bar-muted mt-0.5">Load all 53 logged bottles & mixers (with Dolin Dry & Aperol fridge dates), 25 recipes, Val & your initial drink logs, and your restock list in one tap.</p>
+      </div>
+      <button id="btn-seed-banner" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs transition">
+        Seed Our Current Bar
+      </button>
+    </div>
+
+    <!-- Main View Content -->
+    <main class="p-4 space-y-5">
+
+      <!-- TAB 1: INVENTORY -->
+      <section id="tab-inventory" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="inv-search" type="search" placeholder="Search bottles, brands, notes…"
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
+            <svg class="w-4 h-4 text-bar-muted absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-scan-photo" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 text-xs font-bold flex items-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              Scan Bottle
+            </button>
+            <button id="btn-add-item" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold flex items-center gap-1 transition">
+              <span>+</span> Add
+            </button>
+          </div>
+        </div>
+
+        <!-- Status / Quick Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="inv-status-filters">
+          <button data-status-filter="in_stock" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-500 text-bar-bg">In Stock</button>
+          <button data-status-filter="expiring" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">Expiring / Opened</button>
+          <button data-status-filter="fridge" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">❄️ Fridge</button>
+          <button data-status-filter="empty" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">Empty / History</button>
+          <button data-status-filter="restock" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">🛒 Restock (<span id="restock-count">0</span>)</button>
+          <button data-status-filter="all" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">All</button>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="inv-category-filters"></div>
+
+        <!-- Restock Panel (shown when restock filter is active) -->
+        <div id="restock-panel" class="hidden space-y-3">
+          <form id="restock-form" class="flex gap-2">
+            <input id="restock-input" type="text" required placeholder="Add bottle or grocery item to restock…"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 text-bar-bg font-bold text-xs">Add</button>
+          </form>
+          <div id="restock-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Inventory Grid -->
+        <div id="inv-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- TAB 2: RECIPES -->
+      <section id="tab-recipes" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="recipe-search" type="search" placeholder="Search recipes, spirits, ingredients…"
+              class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
+            <svg class="w-4 h-4 text-bar-muted absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <button id="btn-add-recipe" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition">+ New Recipe</button>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="recipe-availability-filters">
+          <button data-rec-filter="ready" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-500 text-bar-bg">Ready Tonight</button>
+          <button data-rec-filter="almost" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">Missing 1–2 Items</button>
+          <button data-rec-filter="all" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">All Recipes</button>
+          <button data-rec-filter="ai" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">✨ Saved AI</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="recipe-spirit-filters"></div>
+
+        <div id="recipes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- TAB 3: AI BARTENDER (GEMINI) -->
+      <section id="tab-ai" class="hidden space-y-4">
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-bar-cream flex items-center gap-1.5">✨ AI Bartender</h2>
+              <p class="text-xs text-bar-muted">Uses your live inventory, expiring bottles, and palate ratings as context.</p>
+            </div>
+            <button id="btn-clear-chat" class="text-xs text-bar-muted hover:text-bar-cream underline">New Conversation</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Designing Drinks For</label>
+              <select id="ai-target-user" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500"></select>
+            </div>
+
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-bar-bg border border-bar-border">
+              <div class="pr-2">
+                <p class="text-xs font-semibold text-bar-cream">Allow Missing Ingredients</p>
+                <p class="text-[11px] text-bar-muted">Suggest drinks if you grab 1–3 items</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input id="ai-allow-missing" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-6 bg-bar-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-bar-cream after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1" id="ai-quick-prompts">
+            <button type="button" data-prompt="What can I make tonight using bottles that are expiring soon?" class="px-2.5 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-[11px] text-bar-muted hover:text-bar-cream transition">Use expiring bottles</button>
+            <button type="button" data-prompt="Design a fun fall spiced whiskey drink (no Paper Plane tonight)." class="px-2.5 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-[11px] text-bar-muted hover:text-bar-cream transition">Fall spiced whiskey</button>
+            <button type="button" data-prompt="Suggest a festive holiday gin or vodka cocktail." class="px-2.5 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-[11px] text-bar-muted hover:text-bar-cream transition">Holiday gin / vodka</button>
+            <button type="button" data-prompt="Give me a dessert-leaning nightcap." class="px-2.5 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-[11px] text-bar-muted hover:text-bar-cream transition">Dessert nightcap</button>
+          </div>
+        </div>
+
+        <div id="ai-no-key-warning" class="hidden p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 flex items-center justify-between gap-3">
+          <span>Add your Gemini API key in the <strong>Household</strong> tab once so both you and Val can use the AI Bartender and Bottle Scanner.</span>
+          <button data-goto-tab="household" class="shrink-0 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 font-semibold">Go to Settings</button>
+        </div>
+
+        <!-- Chat Thread -->
+        <div id="ai-chat-messages" class="space-y-4 min-h-[220px]"></div>
+
+        <!-- Chat Input -->
+        <form id="ai-chat-form" class="sticky bottom-[4.7rem] sm:bottom-20 bg-bar-bg/95 backdrop-blur py-2 flex gap-2">
+          <input id="ai-chat-input" type="text" required placeholder="Ask for a cocktail idea, vibe, spirit, or tweak…"
+            class="flex-1 px-4 py-3 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
+          <button type="submit" id="ai-send-btn" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition disabled:opacity-50">
+            Mix
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 4: HISTORY & LIKES/DISLIKES -->
+      <section id="tab-history" class="hidden space-y-4">
+        <!-- Active User Palate Profile Card -->
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-bar-cream"><span id="palate-user-label">My</span> Palate & Taste Profile</h2>
+              <p class="text-xs text-bar-muted">Sent automatically to Gemini when designing drinks for this person.</p>
+            </div>
+            <button id="btn-edit-palate" class="px-3 py-1.5 rounded-lg bg-bar-elevated hover:bg-bar-border text-xs font-semibold text-amber-400">Edit Palate</button>
+          </div>
+          <div id="palate-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="history-user-filters"></div>
+          <button id="btn-log-drink" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition">+ Log Pour</button>
+        </div>
+
+        <div id="history-list" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 5: HOUSEHOLD & SETTINGS -->
+      <section id="tab-household" class="hidden space-y-4">
+        <!-- Household Info -->
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-bar-cream">Household & Sync</h2>
+              <p class="text-xs text-bar-muted">Anyone who enters this Household Code shares the exact same live bar.</p>
+            </div>
+            <button id="btn-leave-household" class="px-3 py-1.5 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-xs font-semibold text-rose-300 border border-bar-border">Switch Household</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Household Bar Name</label>
+              <input id="set-bar-name" type="text" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Household Code (Share with Val)</label>
+              <div class="flex gap-2">
+                <input id="set-household-code" type="text" readonly class="w-full px-3 py-2 rounded-xl bg-bar-bg/60 border border-bar-border text-sm text-amber-300 font-mono" />
+                <button id="btn-copy-code" type="button" class="px-3 py-2 rounded-xl bg-bar-elevated border border-bar-border text-xs font-semibold hover:border-amber-500/50">Copy</button>
+              </div>
+            </div>
+          </div>
+          <button id="btn-save-household-name" class="px-4 py-2 rounded-xl bg-amber-500 text-bar-bg font-bold text-xs">Save Bar Name</button>
+        </div>
+
+        <!-- Members Management -->
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-bar-cream">Household Members</h2>
+              <p class="text-xs text-bar-muted">Separate profiles & likes/dislikes sharing one inventory.</p>
+            </div>
+          </div>
+
+          <div id="members-list" class="space-y-2"></div>
+
+          <form id="add-member-form" class="flex gap-2 pt-1">
+            <input id="new-member-name" type="text" required placeholder="Add member name (e.g. Val)…"
+              class="flex-1 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-bar-elevated border border-amber-500/40 text-amber-300 font-bold text-xs hover:bg-amber-500/20">Add Member</button>
+          </form>
+        </div>
+
+        <!-- Gemini API Settings -->
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-bar-cream">Gemini API (Shared Household Key)</h2>
+            <p class="text-xs text-bar-muted">Saved to your household Firestore doc so both you and Val can use the AI Bartender & Photo Bottle Scanner automatically.</p>
+          </div>
+          <form id="gemini-settings-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Gemini API Key</label>
+              <input id="set-gemini-key" type="password" placeholder="AIzaSy…"
+                class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+              <p class="text-[11px] text-bar-muted mt-1">Get a key from Google AI Studio (<span class="text-amber-400">aistudio.google.com</span>).</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Gemini Model</label>
+              <select id="set-gemini-model" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500">
+                <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended — Fast & Multimodal)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / Low Cost)</option>
+                <option value="gemini-4-neon">gemini-4-neon (Next-Gen Fast)</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Everyday Gen 4)</option>
+                <option value="gemini-4-carbon">gemini-4-carbon (Strongest Reasoning)</option>
+              </select>
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save Gemini Settings</button>
+          </form>
+        </div>
+
+        <!-- Seed & Data Tools -->
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-3">
+          <h2 class="text-base font-bold text-bar-cream">Starter Data & Backup</h2>
+          <p class="text-xs text-bar-muted">Backfill your entire bar inventory, fridge open dates, 25 recipes, Val's & your initial logs, and restock list. Safe to run on a fresh household.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-seed-settings" class="px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 font-bold text-xs">
+              🥃 Seed Our Current Bar
+            </button>
+            <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-bar-elevated border border-bar-border text-bar-cream hover:border-amber-500/40 font-semibold text-xs">
+              ⬇️ Export Backup JSON
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-bar-card/95 backdrop-blur-md border-t border-bar-border safe-bottom">
+      <div class="max-w-5xl mx-auto grid grid-cols-5 h-16">
+        <button data-tab="inventory" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 2h8M9 2v4.5L6 10v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10l-3-3.5V2"/></svg>
+          <span class="text-[10px] font-semibold">Bar</span>
+        </button>
+        <button data-tab="recipes" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-bar-muted">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 22h8M12 11v11M3 3h18l-9 8-9-8Z"/></svg>
+          <span class="text-[10px] font-semibold">Recipes</span>
+        </button>
+        <button data-tab="ai" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-bar-muted">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+          <span class="text-[10px] font-semibold">AI Mixer</span>
+        </button>
+        <button data-tab="history" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-bar-muted">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          <span class="text-[10px] font-semibold">History</span>
+        </button>
+        <button data-tab="household" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-bar-muted">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="text-[10px] font-semibold">Household</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL BACKDROP -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-box" class="w-full sm:max-w-lg bg-bar-card border-t sm:border border-bar-border rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-bar-border flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="text-base font-bold text-bar-cream">Modal</h3>
+        <button id="modal-close" class="w-8 h-8 rounded-lg bg-bar-elevated text-bar-muted hover:text-bar-cream flex items-center justify-center">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
+      collection, onSnapshot, writeBatch, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE INIT & SERVICE WORKER
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCk4_Bgfc7ubmzyQ74Km98Mf51KEnV5QUs",
+      authDomain: "activity-board-97e62.firebaseapp.com",
+      projectId: "activity-board-97e62",
+      storageBucket: "activity-board-97e62.firebasestorage.app",
+      messagingSenderId: "576719561468",
+      appId: "1:576719561468:web:918fe5c31771eb69776d79"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // =========================================================================
+    // 2. CONSTANTS & STATE
+    // =========================================================================
+    const CATEGORIES = [
+      'Whiskey & Bourbon',
+      'Gin',
+      'Vodka',
+      'Tequila & Agave',
+      'Liqueurs & Amari',
+      'Vermouth & Aperitifs',
+      'Bitters',
+      'Syrups & Mixers',
+      'Garnishes & Pantry'
+    ];
+
+    const CATEGORY_STYLES = {
+      'Whiskey & Bourbon': { bg: 'from-amber-900/60 to-orange-950/80', badge: 'text-amber-300 bg-amber-500/15 border-amber-500/30', icon: '🥃' },
+      'Gin': { bg: 'from-teal-900/60 to-cyan-950/80', badge: 'text-teal-300 bg-teal-500/15 border-teal-500/30', icon: '🍸' },
+      'Vodka': { bg: 'from-slate-800/70 to-zinc-900/90', badge: 'text-slate-200 bg-slate-500/15 border-slate-500/30', icon: '🧊' },
+      'Tequila & Agave': { bg: 'from-lime-900/50 to-emerald-950/80', badge: 'text-lime-300 bg-lime-500/15 border-lime-500/30', icon: '🌵' },
+      'Liqueurs & Amari': { bg: 'from-purple-900/50 to-fuchsia-950/80', badge: 'text-purple-300 bg-purple-500/15 border-purple-500/30', icon: '🍾' },
+      'Vermouth & Aperitifs': { bg: 'from-rose-900/50 to-red-950/80', badge: 'text-rose-300 bg-rose-500/15 border-rose-500/30', icon: '🍷' },
+      'Bitters': { bg: 'from-yellow-900/50 to-stone-950/80', badge: 'text-yellow-300 bg-yellow-500/15 border-yellow-500/30', icon: '💧' },
+      'Syrups & Mixers': { bg: 'from-sky-900/50 to-blue-950/80', badge: 'text-sky-300 bg-sky-500/15 border-sky-500/30', icon: '🍋' },
+      'Garnishes & Pantry': { bg: 'from-emerald-900/50 to-green-950/80', badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30', icon: '🫒' }
+    };
+
+    const state = {
+      householdId: localStorage.getItem('hb_householdId') || '',
+      memberId: localStorage.getItem('hb_memberId') || '',
+      activeTab: 'inventory',
+      household: null,
+      inventory: [],
+      recipes: [],
+      drinkLogs: [],
+      restock: [],
+      unsubs: [],
+      invStatusFilter: 'in_stock',
+      invCategoryFilter: 'All',
+      invSearch: '',
+      recAvailabilityFilter: 'ready',
+      recSpiritFilter: 'All',
+      recSearch: '',
+      historyUserFilter: 'all',
+      chatMessages: [],
+      aiBusy: false
+    };
+
+    // =========================================================================
+    // 3. UTILITIES
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function slugify(str) {
+      return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'home-bar';
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysISO(isoDate, days) {
+      if (!isoDate || !days) return '';
+      const d = new Date(isoDate + 'T12:00:00');
+      d.setDate(d.getDate() + Number(days));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function daysBetween(startIso, endIso) {
+      if (!startIso || !endIso) return null;
+      const a = new Date(startIso + 'T12:00:00');
+      const b = new Date(endIso + 'T12:00:00');
+      return Math.round((b - a) / 86400000);
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso + 'T12:00:00');
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function openModal(title, htmlContent) {
+      $('modal-title').textContent = title;
+      $('modal-body').innerHTML = htmlContent;
+      $('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      $('modal-overlay').classList.add('hidden');
+      $('modal-body').innerHTML = '';
+    }
+
+    function getCurrentMember() {
+      const members = state.household?.members || [];
+      return members.find(m => m.id === state.memberId) || members[0] || { id: 'me', name: 'Me', likes: [], dislikes: [], palateNotes: '' };
+    }
+
+    function getMemberName(uid) {
+      const m = (state.household?.members || []).find(x => x.id === uid);
+      return m ? m.name : uid || 'Unknown';
+    }
+
+    function getExpiryInfo(item) {
+      if (item.status === 'empty') return { state: 'empty', label: 'Empty', cls: 'text-bar-muted bg-bar-elevated border-bar-border' };
+      if (!item.expiryDate) return null;
+      const left = daysBetween(todayISO(), item.expiryDate);
+      if (left < 0) return { state: 'expired', days: left, label: `Past peak (${Math.abs(left)}d ago)`, cls: 'text-rose-300 bg-rose-500/15 border-rose-500/40' };
+      if (left <= 14) return { state: 'soon', days: left, label: `Use soon (${left}d left)`, cls: 'text-amber-300 bg-amber-500/15 border-amber-500/40' };
+      return { state: 'fresh', days: left, label: `Peak ${left}d left`, cls: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' };
+    }
+
+    // Smart ingredient matcher against live in-stock inventory
+    function evaluateRecipeAvailability(recipe) {
+      const inStockItems = state.inventory.filter(i => i.status !== 'empty');
+      const stockText = inStockItems.map(i => `${i.name} ${i.brand || ''} ${i.category || ''} ${i.notes || ''}`.toLowerCase());
+
+      const missing = [];
+      const matched = [];
+      for (const ing of (recipe.ingredients || [])) {
+        if (ing.optional) {
+          matched.push({ ...ing, available: true });
+          continue;
+        }
+        const keywords = Array.isArray(ing.matchAny) && ing.matchAny.length
+          ? ing.matchAny.map(k => k.toLowerCase())
+          : [String(ing.name || '').toLowerCase().replace(/\(.*?\)/g, '').trim()];
+
+        const found = keywords.some(kw => {
+          if (!kw) return false;
+          // Match whole keyword or significant words (>=4 chars)
+          if (stockText.some(st => st.includes(kw))) return true;
+          const parts = kw.split(/\s+/).filter(w => w.length >= 4 && !['fresh', 'juice', 'syrup', 'bitters', 'sweet', 'spiced', 'small', 'large', 'splash'].includes(w));
+          if (parts.length && stockText.some(st => parts.every(p => st.includes(p)))) return true;
+          return false;
+        });
+
+        if (found) matched.push({ ...ing, available: true });
+        else {
+          missing.push(ing.name);
+          matched.push({ ...ing, available: false });
+        }
+      }
+      return {
+        ready: missing.length === 0,
+        missingCount: missing.length,
+        missing,
+        ingredientsWithStatus: matched
+      };
+    }
+
+    // =========================================================================
+    // 4. HOUSEHOLD CONNECTION & REALTIME LISTENERS
+    // =========================================================================
+    function detachListeners() {
+      state.unsubs.forEach(fn => { try { fn(); } catch {} });
+      state.unsubs = [];
+    }
+
+    async function connectHousehold(householdCode, memberNameInput = '') {
+      detachListeners();
+      const hid = slugify(householdCode);
+      const hRef = doc(db, 'homebar_households', hid);
+
+      try {
+        const snap = await getDoc(hRef);
+        let hData;
+
+        if (!snap.exists()) {
+          const initialName = memberNameInput.trim() || 'Me';
+          const initialId = slugify(initialName);
+          const members = [
+            { id: initialId, name: initialName, likes: ['Bourbon', 'Spiced Fall Whiskey', "Lion's Tail"], dislikes: [], palateNotes: '' }
+          ];
+          if (initialId !== 'val') {
+            members.push({ id: 'val', name: 'Val', likes: ['Mermaid Gin', 'Dry/Dirty Martinis', 'Blue Cheese Olives'], dislikes: [], palateNotes: '' });
+          }
+          hData = {
+            name: 'Our Home Bar',
+            code: hid,
+            members,
+            geminiApiKey: '',
+            geminiModel: 'gemini-3.8-flash',
+            jiggerSmallOz: 0.75,
+            jiggerLargeOz: 1.5,
+            createdAt: new Date().toISOString()
+          };
+          await setDoc(hRef, hData);
+          state.memberId = initialId;
+        } else {
+          hData = snap.data();
+          const members = hData.members || [];
+          if (memberNameInput.trim()) {
+            const targetId = slugify(memberNameInput);
+            const existing = members.find(m => m.id === targetId || m.name.toLowerCase() === memberNameInput.trim().toLowerCase());
+            if (existing) {
+              state.memberId = existing.id;
+            } else {
+              const newMem = { id: targetId, name: memberNameInput.trim(), likes: [], dislikes: [], palateNotes: '' };
+              await updateDoc(hRef, { members: [...members, newMem] });
+              state.memberId = newMem.id;
+            }
+          } else if (!members.some(m => m.id === state.memberId)) {
+            state.memberId = members[0]?.id || 'me';
+          }
+        }
+
+        state.householdId = hid;
+        localStorage.setItem('hb_householdId', hid);
+        localStorage.setItem('hb_memberId', state.memberId);
+
+        $('entry-screen').classList.add('hidden');
+        $('app-shell').classList.remove('hidden');
+
+        // Realtime listeners
+        state.unsubs.push(onSnapshot(hRef, (d) => {
+          if (!d.exists()) return;
+          state.household = d.data();
+          renderHeader();
+          renderHouseholdTab();
+          renderAiControls();
+          renderHistoryTab();
+        }));
+
+        state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'inventory'), (s) => {
+          state.inventory = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.inventory.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          renderHeader();
+          renderInventoryTab();
+          renderRecipesTab();
+          toggleSeedBanner();
+        }));
+
+        state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'recipes'), (s) => {
+          state.recipes = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.recipes.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          renderRecipesTab();
+          toggleSeedBanner();
+        }));
+
+        state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'drinkLogs'), (s) => {
+          state.drinkLogs = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.drinkLogs.sort((a, b) => (b.dateMade || '').localeCompare(a.dateMade || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+          renderHistoryTab();
+        }));
+
+        state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'restock'), (s) => {
+          state.restock = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          state.restock.sort((a, b) => Number(!!a.checked) - Number(!!b.checked) || (a.name || '').localeCompare(b.name || ''));
+          renderInventoryTab();
+        }));
+
+      } catch (err) {
+        console.error(err);
+        showToast('Firestore error — verify Security Rules allow homebar_households.');
+        $('entry-screen').classList.remove('hidden');
+        $('app-shell').classList.add('hidden');
+      }
+    }
+
+    function toggleSeedBanner() {
+      const isEmpty = state.inventory.length === 0 && state.recipes.length === 0;
+      $('seed-banner').classList.toggle('hidden', !isEmpty);
+    }
+
+    // =========================================================================
+    // 5. RENDERERS
+    // =========================================================================
+    function renderHeader() {
+      $('header-bar-name').textContent = state.household?.name || 'Home Bar';
+      const inStock = state.inventory.filter(i => i.status !== 'empty').length;
+      const expiring = state.inventory.filter(i => {
+        const ex = getExpiryInfo(i);
+        return ex && (ex.state === 'soon' || ex.state === 'expired');
+      }).length;
+      $('header-stats').textContent = `${inStock} in stock` + (expiring ? ` • ${expiring} expiring soon` : '');
+      $('header-user-name').textContent = getCurrentMember().name;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['inventory', 'recipes', 'ai', 'history', 'household'].forEach(t => {
+        $(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-amber-400', active);
+        btn.classList.toggle('text-bar-muted', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // --- TAB 1: INVENTORY ---
+    function renderInventoryTab() {
+      const openRestockCount = state.restock.filter(r => !r.checked).length;
+      $('restock-count').textContent = openRestockCount;
+
+      // Update status pills
+      document.querySelectorAll('#inv-status-filters button').forEach(btn => {
+        const active = btn.dataset.statusFilter === state.invStatusFilter;
+        btn.className = active
+          ? 'filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-500 text-bar-bg'
+          : 'filter-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream';
+      });
+
+      const isRestock = state.invStatusFilter === 'restock';
+      $('restock-panel').classList.toggle('hidden', !isRestock);
+      $('inv-grid').classList.toggle('hidden', isRestock);
+      $('inv-category-filters').classList.toggle('hidden', isRestock);
+
+      if (isRestock) {
+        renderRestockList();
+        return;
+      }
+
+      // Category pills
+      const cats = ['All', ...CATEGORIES];
+      $('inv-category-filters').innerHTML = cats.map(c => {
+        const active = state.invCategoryFilter === c;
+        return `<button data-cat="${esc(c)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition ${
+          active ? 'bg-bar-elevated text-amber-300 border border-amber-500/40' : 'text-bar-muted hover:text-bar-cream'
+        }">${esc(c)}</button>`;
+      }).join('');
+
+      // Filter items
+      const q = state.invSearch.trim().toLowerCase();
+      const filtered = state.inventory.filter(item => {
+        if (state.invStatusFilter === 'in_stock' && item.status === 'empty') return false;
+        if (state.invStatusFilter === 'empty' && item.status !== 'empty') return false;
+        if (state.invStatusFilter === 'fridge' && (item.storage !== 'fridge' || item.status === 'empty')) return false;
+        if (state.invStatusFilter === 'expiring') {
+          if (item.status === 'empty') return false;
+          if (!item.expiryDate && item.status !== 'opened') return false;
+        }
+        if (state.invCategoryFilter !== 'All' && item.category !== state.invCategoryFilter) return false;
+        if (q) {
+          const hay = `${item.name} ${item.brand || ''} ${item.category || ''} ${item.notes || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Sort expiring filter by nearest expiry first
+      if (state.invStatusFilter === 'expiring') {
+        filtered.sort((a, b) => (a.expiryDate || '9999-99-99').localeCompare(b.expiryDate || '9999-99-99'));
+      }
+
+      if (!filtered.length) {
+        $('inv-grid').innerHTML = `<div class="col-span-full text-center py-12 text-bar-muted text-sm bg-bar-card border border-bar-border rounded-2xl">No bottles match this filter.</div>`;
+        return;
+      }
+
+      $('inv-grid').innerHTML = filtered.map(item => {
+        const st = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Whiskey & Bourbon'];
+        const exp = getExpiryInfo(item);
+        const lifespan = (item.purchaseDate && item.finishedDate) ? daysBetween(item.purchaseDate, item.finishedDate) : null;
+        const ownedDays = (item.purchaseDate && item.status !== 'empty') ? daysBetween(item.purchaseDate, todayISO()) : null;
+
+        const statusBadge = {
+          unopened: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-bar-elevated text-bar-muted border border-bar-border">Unopened</span>',
+          opened: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Opened</span>',
+          low: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/40">Low</span>',
+          empty: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Empty</span>'
+        }[item.status || 'opened'] || '';
+
+        return `
+          <article class="bg-bar-card border border-bar-border rounded-2xl overflow-hidden flex flex-col hover:border-amber-500/30 transition">
+            <div class="flex gap-3 p-3.5">
+              <!-- Bottle Image or Styled Fallback -->
+              <div class="w-16 h-24 rounded-xl bg-gradient-to-b ${st.bg} border border-bar-border shrink-0 flex items-center justify-center overflow-hidden relative">
+                ${item.imageUrl
+                  ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.name)}" class="w-full h-full object-contain bg-white/95 p-1" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                     <div class="hidden w-full h-full items-center justify-center text-2xl">${st.icon}</div>`
+                  : `<span class="text-2xl">${st.icon}</span>`
+                }
+                ${item.storage === 'fridge' ? '<span title="In Fridge" class="absolute top-1 right-1 text-[10px] bg-sky-950/90 border border-sky-400/40 rounded px-1">❄️</span>' : ''}
+                ${item.storage === 'freezer' ? '<span title="In Freezer" class="absolute top-1 right-1 text-[10px] bg-cyan-950/90 border border-cyan-400/40 rounded px-1">🧊</span>' : ''}
+              </div>
+
+              <div class="min-w-0 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between gap-1">
+                    <h3 class="text-sm font-bold text-bar-cream leading-snug">${esc(item.name)}</h3>
+                  </div>
+                  <p class="text-[11px] text-bar-muted mt-0.5">${esc(item.category)}${item.bottleRole ? ` • ${esc(item.bottleRole)}` : ''}</p>
+                  <div class="flex flex-wrap gap-1 mt-1.5">
+                    ${statusBadge}
+                    ${exp ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${exp.cls}">${esc(exp.label)}</span>` : ''}
+                  </div>
+                </div>
+                ${item.notes ? `<p class="text-[11px] text-bar-muted/90 line-clamp-2 mt-1.5">${esc(item.notes)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="px-3.5 py-2 bg-bar-bg/50 border-t border-bar-border flex items-center justify-between gap-2 text-[11px] text-bar-muted mt-auto">
+              <span class="truncate">
+                ${lifespan !== null ? `Lasted ${lifespan}d` :
+                  item.openedDate ? `Opened ${formatShortDate(item.openedDate)}` :
+                  item.purchaseDate ? `Bought ${formatShortDate(item.purchaseDate)} (${ownedDays}d)` :
+                  item.needsFridgeAfterOpen ? '❄️ Fridge once opened' : 'Shelf-stable'}
+              </span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${item.status === 'unopened' ? `<button data-action="crack" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-semibold">Crack</button>` : ''}
+                ${item.status !== 'empty' ? `<button data-action="empty" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-bar-muted hover:text-rose-300 font-semibold">Empty</button>` : `<button data-action="restock-item" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-semibold">+ Restock</button>`}
+                <button data-action="edit-inv" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-bar-cream font-semibold">Edit</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderRestockList() {
+      if (!state.restock.length) {
+        $('restock-list').innerHTML = `<div class="text-center py-10 text-sm text-bar-muted bg-bar-card border border-bar-border rounded-2xl">Restock list is clear.</div>`;
+        return;
+      }
+      $('restock-list').innerHTML = state.restock.map(r => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-bar-card border border-bar-border">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" data-restock-toggle="${esc(r.id)}" ${r.checked ? 'checked' : ''} class="w-4 h-4 accent-amber-500 rounded" />
+            <div class="min-w-0">
+              <p class="text-sm font-medium ${r.checked ? 'line-through text-bar-muted' : 'text-bar-cream'} truncate">${esc(r.name)}</p>
+              ${r.linkedRecipeName ? `<p class="text-[11px] text-amber-400/80">For: ${esc(r.linkedRecipeName)}</p>` : ''}
+            </div>
+          </label>
+          <button data-restock-del="${esc(r.id)}" class="text-xs text-bar-muted hover:text-rose-300 px-2 py-1">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    // --- TAB 2: RECIPES ---
+    function renderRecipesTab() {
+      document.querySelectorAll('#recipe-availability-filters button').forEach(btn => {
+        const active = btn.dataset.recFilter === state.recAvailabilityFilter;
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-500 text-bar-bg'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream';
+      });
+
+      const spirits = ['All', 'Bourbon', 'Rye', 'Gin', 'Vodka', 'Tequila', 'Liqueur'];
+      $('recipe-spirit-filters').innerHTML = spirits.map(s => {
+        const active = state.recSpiritFilter === s;
+        return `<button data-rec-spirit="${esc(s)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition ${
+          active ? 'bg-bar-elevated text-amber-300 border border-amber-500/40' : 'text-bar-muted hover:text-bar-cream'
+        }">${esc(s)}</button>`;
+      }).join('');
+
+      const q = state.recSearch.trim().toLowerCase();
+      const evaluated = state.recipes.map(r => ({ recipe: r, avail: evaluateRecipeAvailability(r) }));
+
+      const filtered = evaluated.filter(({ recipe, avail }) => {
+        if (state.recAvailabilityFilter === 'ready' && !avail.ready) return false;
+        if (state.recAvailabilityFilter === 'almost' && (avail.missingCount < 1 || avail.missingCount > 2)) return false;
+        if (state.recAvailabilityFilter === 'ai' && recipe.source !== 'ai') return false;
+        if (state.recSpiritFilter !== 'All' && !(recipe.baseSpirit || '').toLowerCase().includes(state.recSpiritFilter.toLowerCase())) return false;
+        if (q) {
+          const hay = `${recipe.name} ${recipe.baseSpirit} ${recipe.tagline || ''} ${(recipe.ingredients || []).map(i => i.name).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        $('recipes-grid').innerHTML = `<div class="col-span-full text-center py-12 text-bar-muted text-sm bg-bar-card border border-bar-border rounded-2xl">No recipes match this filter. Try switching to "All Recipes" or ask the AI Mixer!</div>`;
+        return;
+      }
+
+      $('recipes-grid').innerHTML = filtered.map(({ recipe, avail }) => `
+        <article data-open-recipe="${esc(recipe.id)}" class="cursor-pointer bg-bar-card border border-bar-border hover:border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-bar-cream">${esc(recipe.name)}</h3>
+              ${avail.ready
+                ? '<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Ready</span>'
+                : `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Missing ${avail.missingCount}</span>`
+              }
+            </div>
+            <p class="text-[11px] text-amber-400/90 mt-0.5">${esc(recipe.baseSpirit || 'Mixed')} • ${esc((recipe.method || 'stir').toUpperCase())}${recipe.source === 'ai' ? ' • ✨ AI' : ''}</p>
+            ${recipe.tagline ? `<p class="text-xs text-bar-muted mt-1.5 line-clamp-2">${esc(recipe.tagline)}</p>` : ''}
+            ${!avail.ready ? `<p class="text-[11px] text-rose-300/90 mt-2">Need: ${esc(avail.missing.join(', '))}</p>` : ''}
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-bar-border text-[11px] text-bar-muted">
+            <span>${(recipe.ingredients || []).length} ingredients</span>
+            <span class="text-amber-400 font-semibold">View Spec →</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // --- TAB 3: AI CONTROLS ---
+    function renderAiControls() {
+      const members = state.household?.members || [];
+      const select = $('ai-target-user');
+      const currentVal = select.value || state.memberId;
+      select.innerHTML = members.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('') +
+        `<option value="both">Both / Everyone</option>`;
+      if ([...members.map(m => m.id), 'both'].includes(currentVal)) select.value = currentVal;
+
+      const hasKey = !!(state.household?.geminiApiKey || '').trim();
+      $('ai-no-key-warning').classList.toggle('hidden', hasKey);
+      renderAiChat();
+    }
+
+    function renderAiChat() {
+      const box = $('ai-chat-messages');
+      if (!state.chatMessages.length) {
+        box.innerHTML = `
+          <div class="text-center py-10 px-4 bg-bar-card/50 border border-dashed border-bar-border rounded-2xl space-y-1.5">
+            <p class="text-2xl">🍸</p>
+            <p class="text-sm font-semibold text-bar-cream">What are we pouring tonight?</p>
+            <p class="text-xs text-bar-muted max-w-sm mx-auto">Ask for a mood, flavor profile, or spirit. Toggle "Allow Missing Ingredients" above if you're open to a quick store run.</p>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = state.chatMessages.map((msg, idx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] px-4 py-2.5 rounded-2xl rounded-br-sm bg-amber-500 text-bar-bg text-sm font-medium">
+                ${esc(msg.text)}
+                <div class="text-[10px] opacity-75 mt-1">${esc(msg.meta || '')}</div>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="space-y-3">
+            <div class="max-w-[95%] px-4 py-3 rounded-2xl rounded-bl-sm bg-bar-card border border-bar-border text-sm text-bar-cream leading-relaxed whitespace-pre-line">
+              ${esc(msg.reply || msg.text || '')}
+            </div>
+            ${(msg.recipes || []).map((r, rIdx) => `
+              <div class="bg-bar-elevated border border-amber-500/30 rounded-2xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 class="text-sm font-bold text-amber-300">${esc(r.name)}</h4>
+                    <p class="text-xs text-bar-muted">${esc(r.baseSpirit || '')} • ${esc((r.method || 'shake').toUpperCase())}${r.tagline ? ` — ${esc(r.tagline)}` : ''}</p>
+                  </div>
+                  ${r.missingIngredients?.length
+                    ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Store Run (${r.missingIngredients.length})</span>`
+                    : `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">In Stock</span>`
+                  }
+                </div>
+
+                <ul class="space-y-1 text-xs">
+                  ${(r.ingredients || []).map(ing => `
+                    <li class="flex items-center justify-between gap-2">
+                      <span class="${ing.inStock === false ? 'text-rose-300 font-semibold' : 'text-bar-cream'}">
+                        ${ing.inStock === false ? '🛒 ' : '• '}<strong>${esc(ing.amount || '')} ${esc(ing.unit || '')}</strong> ${esc(ing.name)}
+                      </span>
+                      ${ing.inStock === false ? '<span class="text-[10px] text-rose-300">Missing</span>' : ''}
+                    </li>`).join('')}
+                </ul>
+
+                ${r.garnish ? `<p class="text-xs text-bar-muted"><strong class="text-bar-cream">Garnish:</strong> ${esc(r.garnish)}</p>` : ''}
+                ${r.instructions ? `<p class="text-xs text-bar-muted"><strong class="text-bar-cream">Method:</strong> ${esc(r.instructions)}</p>` : ''}
+                ${r.whyItFits ? `<p class="text-[11px] text-amber-200/80 italic">${esc(r.whyItFits)}</p>` : ''}
+
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button data-ai-save="${idx}:${rIdx}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save to Recipes</button>
+                  <button data-ai-log="${idx}:${rIdx}" class="px-3 py-1.5 rounded-lg bg-bar-card border border-bar-border hover:border-amber-500/40 text-bar-cream font-semibold text-xs">Log This Pour</button>
+                  ${r.missingIngredients?.length
+                    ? `<button data-ai-restock="${idx}:${rIdx}" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 font-semibold text-xs">+ Add Missing to Restock</button>`
+                    : ''
+                  }
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      }).join('') + (state.aiBusy ? `<div class="p-4 rounded-2xl bg-bar-card border border-bar-border text-xs text-amber-300 animate-pulse">Shaking up ideas with Gemini…</div>` : '');
+    }
+
+    // --- TAB 4: HISTORY & LIKES/DISLIKES ---
+    function renderHistoryTab() {
+      const mem = getCurrentMember();
+      $('palate-user-label').textContent = `${mem.name}'s`;
+      $('palate-summary').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-bar-bg border border-bar-border">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-1">Always Loves</p>
+          <p class="text-bar-cream">${mem.likes?.length ? esc(mem.likes.join(', ')) : '<span class="text-bar-muted">None added yet</span>'}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-bar-bg border border-bar-border">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-rose-400 mb-1">Dislikes / Avoid</p>
+          <p class="text-bar-cream">${mem.dislikes?.length ? esc(mem.dislikes.join(', ')) : '<span class="text-bar-muted">None added yet</span>'}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-bar-bg border border-bar-border">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">Palate Notes</p>
+          <p class="text-bar-cream">${mem.palateNotes ? esc(mem.palateNotes) : '<span class="text-bar-muted">No extra notes</span>'}</p>
+        </div>`;
+
+      const members = state.household?.members || [];
+      $('history-user-filters').innerHTML =
+        `<button data-hist-filter="all" class="px-3 py-1.5 rounded-full text-xs font-semibold ${state.historyUserFilter === 'all' ? 'bg-amber-500 text-bar-bg' : 'bg-bar-card border border-bar-border text-bar-muted'}">All Pours</button>` +
+        members.map(m => `<button data-hist-filter="${esc(m.id)}" class="px-3 py-1.5 rounded-full text-xs font-semibold ${state.historyUserFilter === m.id ? 'bg-amber-500 text-bar-bg' : 'bg-bar-card border border-bar-border text-bar-muted'}">${esc(m.name)}</button>`).join('');
+
+      const logs = state.drinkLogs.filter(l => state.historyUserFilter === 'all' || l.userId === state.historyUserFilter);
+
+      if (!logs.length) {
+        $('history-list').innerHTML = `<div class="text-center py-12 text-sm text-bar-muted bg-bar-card border border-bar-border rounded-2xl">No drinks logged yet. Pour one and tap "+ Log Pour"!</div>`;
+        return;
+      }
+
+      const ratingMap = {
+        favorite: { label: '❤️ Favorite', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+        like: { label: '👍 Liked', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        meh: { label: '😐 Meh', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+        dislike: { label: '👎 Dislike', cls: 'bg-zinc-700/40 text-zinc-300 border-zinc-600' }
+      };
+
+      $('history-list').innerHTML = logs.map(l => {
+        const rt = ratingMap[l.rating] || ratingMap.like;
+        return `
+          <div class="bg-bar-card border border-bar-border rounded-2xl p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-bar-cream">${esc(l.drinkName)}</h3>
+                <p class="text-[11px] text-bar-muted">${esc(getMemberName(l.userId))} • ${formatShortDate(l.dateMade)}</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${rt.cls}">${rt.label}</span>
+            </div>
+            ${l.bottlesUsed ? `<p class="text-xs text-amber-300/90"><strong>Bottles:</strong> ${esc(Array.isArray(l.bottlesUsed) ? l.bottlesUsed.join(', ') : l.bottlesUsed)}</p>` : ''}
+            ${l.notes ? `<p class="text-xs text-bar-cream/90">${esc(l.notes)}</p>` : ''}
+            ${l.tweaks ? `<p class="text-xs text-bar-muted"><strong>Next time:</strong> ${esc(l.tweaks)}</p>` : ''}
+            <div class="flex justify-end pt-1">
+              <button data-del-log="${esc(l.id)}" class="text-[11px] text-bar-muted hover:text-rose-300">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // --- TAB 5: HOUSEHOLD ---
+    function renderHouseholdTab() {
+      if (!state.household) return;
+      $('set-bar-name').value = state.household.name || 'Our Home Bar';
+      $('set-household-code').value = state.householdId;
+      $('set-gemini-key').value = state.household.geminiApiKey || '';
+      $('set-gemini-model').value = state.household.geminiModel || 'gemini-3.8-flash';
+
+      const members = state.household.members || [];
+      $('members-list').innerHTML = members.map(m => {
+        const isMe = m.id === state.memberId;
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-bar-bg border ${isMe ? 'border-amber-500/50' : 'border-bar-border'}">
+            <div>
+              <p class="text-sm font-bold text-bar-cream">${esc(m.name)} ${isMe ? '<span class="text-[10px] text-amber-400 font-semibold ml-1">(Active)</span>' : ''}</p>
+              <p class="text-[11px] text-bar-muted">${m.likes?.length ? `Loves: ${esc(m.likes.slice(0, 3).join(', '))}` : 'No palate tags yet'}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${!isMe ? `<button data-activate-member="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-semibold">Switch</button>` : ''}
+              <button data-rename-member="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-bar-elevated text-bar-muted hover:text-bar-cream text-xs">Edit</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. MODALS (ADD/EDIT BOTTLE, PHOTO SCANNER, RECIPE DETAIL, LOG POUR, PALATE)
+    // =========================================================================
+    function openInventoryModal(existing = null) {
+      const item = existing || {
+        name: '', brand: '', category: 'Whiskey & Bourbon', bottleRole: 'workhorse',
+        status: 'unopened', storage: 'shelf', purchaseDate: todayISO(), openedDate: '',
+        expiryDate: '', shelfLifeDays: '', needsFridgeAfterOpen: false, imageUrl: '', notes: ''
+      };
+      const searchQuery = encodeURIComponent((item.name || 'whiskey') + ' bottle product image');
+
+      openModal(existing ? `Edit: ${item.name}` : 'Add to Bar Inventory', `
+        <form id="inv-form" class="space-y-3 text-xs">
+          <input type="hidden" name="id" value="${esc(item.id || '')}" />
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Bottle / Item Name *</label>
+            <input id="f-inv-name" name="name" required value="${esc(item.name)}" placeholder="e.g. Bulleit Bourbon"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Category</label>
+              <select name="category" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                ${CATEGORIES.map(c => `<option value="${esc(c)}" ${item.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Role</label>
+              <select name="bottleRole" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                ${['workhorse', 'sipper', 'modifier', 'mixer', 'garnish'].map(r => `<option value="${r}" ${item.bottleRole === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Status</label>
+              <select name="status" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                ${['unopened', 'opened', 'low', 'empty'].map(s => `<option value="${s}" ${item.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Storage</label>
+              <select name="storage" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                ${['shelf', 'fridge', 'freezer'].map(s => `<option value="${s}" ${item.storage === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Purchased</label>
+              <input type="date" name="purchaseDate" value="${esc(item.purchaseDate || '')}" class="w-full px-2 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Opened</label>
+              <input type="date" name="openedDate" value="${esc(item.openedDate || '')}" class="w-full px-2 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Expiry / Peak</label>
+              <input type="date" name="expiryDate" value="${esc(item.expiryDate || '')}" class="w-full px-2 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 items-center">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Shelf Life Once Opened (days)</label>
+              <input type="number" min="0" name="shelfLifeDays" value="${esc(item.shelfLifeDays || '')}" placeholder="e.g. 30 for vermouth"
+                class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+            </div>
+            <label class="flex items-center gap-2 pt-4 cursor-pointer">
+              <input type="checkbox" name="needsFridgeAfterOpen" ${item.needsFridgeAfterOpen ? 'checked' : ''} class="w-4 h-4 accent-amber-500" />
+              <span class="text-bar-cream">Move to fridge once opened</span>
+            </label>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-bar-muted font-semibold">Bottle Image URL (from web)</label>
+              <a id="find-img-link" href="https://www.google.com/search?tbm=isch&q=${searchQuery}" target="_blank" rel="noopener"
+                class="text-amber-400 hover:underline font-semibold">🔍 Find Bottle Image ↗</a>
+            </div>
+            <input type="url" name="imageUrl" value="${esc(item.imageUrl || '')}" placeholder="Paste direct image link (right-click → Copy Image Address)"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Notes</label>
+            <textarea name="notes" rows="2" placeholder="Proof, tasting notes, size (375 mL), etc."
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(item.notes || '')}</textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            ${existing ? `<button type="button" id="btn-del-inv" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-300 font-semibold">Delete</button>` : '<span></span>'}
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">Save Bottle</button>
+          </div>
+        </form>
+      `);
+
+      $('f-inv-name').addEventListener('input', (e) => {
+        $('find-img-link').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent((e.target.value || 'liquor') + ' bottle')}`;
+      });
+
+      $('inv-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {
+          name: fd.get('name').trim(),
+          category: fd.get('category'),
+          bottleRole: fd.get('bottleRole'),
+          status: fd.get('status'),
+          storage: fd.get('storage'),
+          purchaseDate: fd.get('purchaseDate') || '',
+          openedDate: fd.get('openedDate') || '',
+          expiryDate: fd.get('expiryDate') || '',
+          shelfLifeDays: fd.get('shelfLifeDays') ? Number(fd.get('shelfLifeDays')) : 0,
+          needsFridgeAfterOpen: fd.get('needsFridgeAfterOpen') === 'on',
+          imageUrl: fd.get('imageUrl').trim(),
+          notes: fd.get('notes').trim(),
+          updatedAt: new Date().toISOString()
+        };
+        if (payload.openedDate && !payload.expiryDate && payload.shelfLifeDays > 0) {
+          payload.expiryDate = addDaysISO(payload.openedDate, payload.shelfLifeDays);
+        }
+        const id = fd.get('id');
+        if (id) {
+          await updateDoc(doc(db, 'homebar_households', state.householdId, 'inventory', id), payload);
+          showToast(`Updated ${payload.name}`);
+        } else {
+          await addDoc(collection(db, 'homebar_households', state.householdId, 'inventory'), payload);
+          showToast(`Added ${payload.name}`);
+        }
+        closeModal();
+      });
+
+      if (existing) {
+        $('btn-del-inv').addEventListener('click', async () => {
+          if (!confirm(`Delete ${existing.name}?`)) return;
+          await deleteDoc(doc(db, 'homebar_households', state.householdId, 'inventory', existing.id));
+          showToast(`Removed ${existing.name}`);
+          closeModal();
+        });
+      }
+    }
+
+    // --- PHOTO-TO-INVENTORY SCANNER (GEMINI VISION) ---
+    function openPhotoScannerModal() {
+      if (!(state.household?.geminiApiKey || '').trim()) {
+        showToast('Add your Gemini API key in Household settings first.');
+        switchTab('household');
+        return;
+      }
+
+      openModal('📸 Scan Bottles with Gemini', `
+        <div class="space-y-4 text-xs">
+          <p class="text-bar-muted">Snap a photo of one bottle or an entire shelf. Gemini will identify each bottle, suggest storage & shelf life, and let you review before saving.</p>
+
+          <label class="block w-full p-6 rounded-2xl border-2 border-dashed border-amber-500/40 bg-bar-bg hover:bg-bar-elevated text-center cursor-pointer transition">
+            <input id="scan-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            <div class="text-3xl mb-1">📷</div>
+            <p class="text-sm font-bold text-amber-300">Take Photo or Choose Image</p>
+            <p class="text-[11px] text-bar-muted mt-0.5">Works on single bottles, receipts, or full bar shelves</p>
+          </label>
+
+          <div id="scan-preview-wrap" class="hidden space-y-3">
+            <img id="scan-preview-img" class="w-full max-h-56 object-contain rounded-xl bg-black border border-bar-border" />
+            <button id="btn-run-scan" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">
+              ✨ Identify Bottles with Gemini
+            </button>
+          </div>
+
+          <div id="scan-status" class="hidden text-center py-4 text-amber-300 font-semibold animate-pulse">Analyzing bottles…</div>
+          <div id="scan-results" class="hidden space-y-3"></div>
+        </div>
+      `);
+
+      let base64Image = '';
+
+      $('scan-file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            base64Image = dataUrl.split(',')[1];
+            $('scan-preview-img').src = dataUrl;
+            $('scan-preview-wrap').classList.remove('hidden');
+            $('scan-results').classList.add('hidden');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      $('btn-run-scan').addEventListener('click', async () => {
+        if (!base64Image) return;
+        $('btn-run-scan').disabled = true;
+        $('scan-status').classList.remove('hidden');
+        $('scan-results').classList.add('hidden');
+
+        try {
+          const prompt = `You are a craft bartender inventorying a home bar from a photo.
+Identify every recognizable liquor bottle, liqueur, vermouth, bitters, syrup, mixer, or garnish in this photo.
+Return strict JSON with this exact schema:
+{
+  "items": [
+    {
+      "name": "Full product name",
+      "category": "One of: ${CATEGORIES.join(' | ')}",
+      "bottleRole": "workhorse | sipper | modifier | mixer | garnish",
+      "storage": "shelf | fridge | freezer",
+      "needsFridgeAfterOpen": true or false,
+      "shelfLifeDays": number (0 for shelf-stable spirits/bitters; e.g. 30 for dry vermouth, 60 for sweet vermouth, 90 for Aperol, 21 for olives),
+      "notes": "Short useful note (proof, style, flavor profile)"
+    }
+  ]
+}`;
+          const parsed = await callGeminiJSON([{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: base64Image } }
+            ]
+          }]);
+
+          const detected = parsed.items || [];
+          $('scan-status').classList.add('hidden');
+          $('btn-run-scan').disabled = false;
+
+          if (!detected.length) {
+            $('scan-results').innerHTML = `<p class="text-center text-rose-300 py-3">Couldn't clearly spot any bottles. Try a closer photo with brighter lighting.</p>`;
+            $('scan-results').classList.remove('hidden');
+            return;
+          }
+
+          $('scan-results').innerHTML = `
+            <p class="font-bold text-bar-cream">Found ${detected.length} item(s) — uncheck any you want to skip:</p>
+            <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+              ${detected.map((it, idx) => `
+                <div class="p-3 rounded-xl bg-bar-bg border border-bar-border space-y-2">
+                  <div class="flex items-start gap-2">
+                    <input type="checkbox" checked data-scan-chk="${idx}" class="mt-1 w-4 h-4 accent-amber-500" />
+                    <div class="flex-1 space-y-1.5">
+                      <input type="text" data-scan-name="${idx}" value="${esc(it.name)}" class="w-full px-2 py-1 rounded-lg bg-bar-card border border-bar-border text-bar-cream font-bold" />
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <select data-scan-cat="${idx}" class="px-2 py-1 rounded-lg bg-bar-card border border-bar-border text-bar-cream">
+                          ${CATEGORIES.map(c => `<option value="${esc(c)}" ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                        </select>
+                        <select data-scan-status="${idx}" class="px-2 py-1 rounded-lg bg-bar-card border border-bar-border text-bar-cream">
+                          <option value="unopened">Unopened</option>
+                          <option value="opened" selected>Opened</option>
+                        </select>
+                      </div>
+                      <input type="text" data-scan-notes="${idx}" value="${esc(it.notes || '')}" placeholder="Notes" class="w-full px-2 py-1 rounded-lg bg-bar-card border border-bar-border text-bar-muted" />
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <button id="btn-save-scanned" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-bar-bg font-bold text-sm">
+              Add Selected to Bar Inventory
+            </button>
+          `;
+          $('scan-results').classList.remove('hidden');
+
+          $('btn-save-scanned').addEventListener('click', async () => {
+            const batch = writeBatch(db);
+            let count = 0;
+            const today = todayISO();
+            detected.forEach((it, idx) => {
+              const chk = document.querySelector(`[data-scan-chk="${idx}"]`);
+              if (!chk?.checked) return;
+              const name = document.querySelector(`[data-scan-name="${idx}"]`).value.trim();
+              const category = document.querySelector(`[data-scan-cat="${idx}"]`).value;
+              const status = document.querySelector(`[data-scan-status="${idx}"]`).value;
+              const notes = document.querySelector(`[data-scan-notes="${idx}"]`).value.trim();
+              const shelfLifeDays = Number(it.shelfLifeDays || 0);
+              const openedDate = status === 'opened' ? today : '';
+              const expiryDate = (openedDate && shelfLifeDays > 0) ? addDaysISO(openedDate, shelfLifeDays) : '';
+              const storage = (status === 'opened' && it.needsFridgeAfterOpen) ? 'fridge' : (it.storage || 'shelf');
+
+              const ref = doc(collection(db, 'homebar_households', state.householdId, 'inventory'));
+              batch.set(ref, {
+                name, category, bottleRole: it.bottleRole || 'modifier',
+                status, storage, purchaseDate: today, openedDate, expiryDate,
+                shelfLifeDays, needsFridgeAfterOpen: !!it.needsFridgeAfterOpen,
+                imageUrl: '', notes, updatedAt: new Date().toISOString()
+              });
+              count++;
+            });
+            if (count > 0) {
+              await batch.commit();
+              showToast(`Added ${count} scanned item(s) to your bar!`);
+              closeModal();
+            }
+          });
+        } catch (err) {
+          console.error(err);
+          $('scan-status').classList.add('hidden');
+          $('btn-run-scan').disabled = false;
+          showToast('Scan failed: ' + err.message);
+        }
+      });
+    }
+
+    // --- RECIPE DETAIL MODAL ---
+    function openRecipeModal(recipeId) {
+      const recipe = state.recipes.find(r => r.id === recipeId);
+      if (!recipe) return;
+      const avail = evaluateRecipeAvailability(recipe);
+
+      openModal(recipe.name, `
+        <div class="space-y-4 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-bar-elevated text-amber-300 font-semibold">${esc(recipe.baseSpirit || 'Mixed')}</span>
+            <span class="px-2.5 py-1 rounded-full bg-bar-elevated text-bar-muted font-semibold uppercase">${esc(recipe.method || 'stir')}</span>
+            ${avail.ready
+              ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">Ready Tonight</span>'
+              : `<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 font-semibold">Missing ${avail.missingCount}</span>`
+            }
+          </div>
+
+          ${recipe.tagline ? `<p class="text-sm text-bar-muted">${esc(recipe.tagline)}</p>` : ''}
+
+          <div class="bg-bar-bg border border-bar-border rounded-xl p-3.5 space-y-2">
+            <h4 class="font-bold uppercase tracking-wider text-[10px] text-bar-muted">Ingredients</h4>
+            <ul class="space-y-1.5 text-sm">
+              ${avail.ingredientsWithStatus.map(ing => `
+                <li class="flex items-center justify-between gap-2">
+                  <span class="${ing.available ? 'text-bar-cream' : 'text-rose-300'}">
+                    ${ing.available ? '✓' : '✕'} <strong>${esc(ing.amount || '')} ${esc(ing.unit || '')}</strong> ${esc(ing.name)}
+                    ${ing.optional ? '<span class="text-xs text-bar-muted">(optional)</span>' : ''}
+                  </span>
+                </li>`).join('')}
+            </ul>
+          </div>
+
+          ${recipe.garnish ? `<p class="text-sm"><strong class="text-amber-300">Garnish:</strong> ${esc(recipe.garnish)}</p>` : ''}
+          ${recipe.instructions ? `<p class="text-sm leading-relaxed"><strong class="text-amber-300">Instructions:</strong> ${esc(recipe.instructions)}</p>` : ''}
+
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-bar-border">
+            <button id="btn-rec-log" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">🥃 Log This Pour</button>
+            ${!avail.ready ? `<button id="btn-rec-restock" class="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 font-semibold">+ Add Missing to Restock</button>` : ''}
+            <button id="btn-rec-del" class="px-3 py-2.5 rounded-xl bg-bar-elevated text-bar-muted hover:text-rose-300">Delete</button>
+          </div>
+        </div>
+      `);
+
+      $('btn-rec-log').addEventListener('click', () => {
+        openLogPourModal({
+          drinkName: recipe.name,
+          recipeId: recipe.id,
+          bottlesUsed: (recipe.ingredients || []).map(i => i.name).slice(0, 3).join(', ')
+        });
+      });
+
+      if (!avail.ready) {
+        $('btn-rec-restock').addEventListener('click', async () => {
+          await addMissingToRestock(avail.missing, recipe.name);
+        });
+      }
+
+      $('btn-rec-del').addEventListener('click', async () => {
+        if (!confirm(`Delete recipe "${recipe.name}"?`)) return;
+        await deleteDoc(doc(db, 'homebar_households', state.householdId, 'recipes', recipe.id));
+        showToast('Recipe deleted');
+        closeModal();
+      });
+    }
+
+    // --- ADD CUSTOM RECIPE MODAL ---
+    function openNewRecipeModal() {
+      openModal('New Custom Recipe', `
+        <form id="new-rec-form" class="space-y-3 text-xs">
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Cocktail Name *</label>
+            <input name="name" required placeholder="e.g. Smoked Maple Old Fashioned" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Base Spirit</label>
+              <select name="baseSpirit" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                <option>Bourbon</option><option>Rye</option><option>Gin</option><option>Vodka</option><option>Tequila</option><option>Liqueur</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Method</label>
+              <select name="method" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                <option value="stir">Stir</option><option value="shake">Shake</option><option value="build">Build</option><option value="hot">Hot</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Short Description</label>
+            <input name="tagline" placeholder="Warm, citrusy, spirit-forward..." class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Ingredients (one per line, e.g. "2 oz | Bulleit Bourbon") *</label>
+            <textarea name="ingredients" required rows="4" placeholder="2 oz | Bulleit Bourbon&#10;0.5 oz | St. George Spiced Pear Liqueur&#10;2 dashes | Fee Brothers Black Walnut Bitters"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream font-mono"></textarea>
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Garnish</label>
+            <input name="garnish" placeholder="Expressed orange peel" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Instructions *</label>
+            <textarea name="instructions" required rows="2" placeholder="Stir over a large cube for 25 seconds..." class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-bar-bg font-bold text-sm">Save Recipe</button>
+        </form>
+      `);
+
+      $('new-rec-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const lines = fd.get('ingredients').split('\n').map(l => l.trim()).filter(Boolean);
+        const ingredients = lines.map(line => {
+          const [amtPart, ...rest] = line.split('|');
+          if (rest.length) {
+            return { amount: amtPart.trim(), unit: '', name: rest.join('|').trim() };
+          }
+          return { amount: '', unit: '', name: line };
+        });
+
+        await addDoc(collection(db, 'homebar_households', state.householdId, 'recipes'), {
+          name: fd.get('name').trim(),
+          source: 'custom',
+          baseSpirit: fd.get('baseSpirit'),
+          method: fd.get('method'),
+          tagline: fd.get('tagline').trim(),
+          ingredients,
+          garnish: fd.get('garnish').trim(),
+          instructions: fd.get('instructions').trim(),
+          createdByUid: state.memberId,
+          createdAt: new Date().toISOString()
+        });
+        showToast('Saved custom recipe!');
+        closeModal();
+      });
+    }
+
+    // --- LOG POUR MODAL ---
+    function openLogPourModal(prefill = {}) {
+      const members = state.household?.members || [];
+      openModal('🥃 Log a Drink Pour', `
+        <form id="log-pour-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Who drank it?</label>
+              <select name="userId" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
+                ${members.map(m => `<option value="${esc(m.id)}" ${(prefill.userId || state.memberId) === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Date</label>
+              <input type="date" name="dateMade" value="${esc(todayISO())}" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Drink Name *</label>
+            <input name="drinkName" required value="${esc(prefill.drinkName || '')}" placeholder="e.g. Lion's Tail"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Bottles Used</label>
+            <input name="bottlesUsed" value="${esc(prefill.bottlesUsed || '')}" placeholder="e.g. Bulleit Bourbon, Allspice Dram"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Rating</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[
+                ['favorite', '❤️ Fav'],
+                ['like', '👍 Like'],
+                ['meh', '😐 Meh'],
+                ['dislike', '👎 Nope']
+              ].map(([val, lbl], i) => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="rating" value="${val}" ${val === 'favorite' ? 'checked' : ''} class="peer sr-only" />
+                  <div class="text-center py-2 rounded-xl bg-bar-bg border border-bar-border peer-checked:border-amber-500 peer-checked:bg-amber-500/20 text-bar-cream font-semibold">${lbl}</div>
+                </label>`).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Tasting Notes</label>
+            <textarea name="notes" rows="2" placeholder="How did it taste?" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Tweaks for Next Time</label>
+            <input name="tweaks" placeholder="e.g. Use Licor 43 instead of simple, slightly less lime" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">Save to History</button>
+        </form>
+      `);
+
+      $('log-pour-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        await addDoc(collection(db, 'homebar_households', state.householdId, 'drinkLogs'), {
+          userId: fd.get('userId'),
+          dateMade: fd.get('dateMade'),
+          drinkName: fd.get('drinkName').trim(),
+          recipeId: prefill.recipeId || '',
+          bottlesUsed: fd.get('bottlesUsed').trim(),
+          rating: fd.get('rating'),
+          notes: fd.get('notes').trim(),
+          tweaks: fd.get('tweaks').trim(),
+          createdAt: new Date().toISOString()
+        });
+        showToast('Drink logged!');
+        closeModal();
+      });
+    }
+
+    // --- EDIT PALATE MODAL ---
+    function openPalateModal(memberId = state.memberId) {
+      const members = state.household?.members || [];
+      const mem = members.find(m => m.id === memberId);
+      if (!mem) return;
+
+      openModal(`Edit ${mem.name}'s Profile`, `
+        <form id="palate-form" class="space-y-3 text-xs">
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Display Name</label>
+            <input name="name" required value="${esc(mem.name)}" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm" />
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Always Loves (comma separated)</label>
+            <input name="likes" value="${esc((mem.likes || []).join(', '))}" placeholder="e.g. Mermaid Gin, Dirty Martinis, Spiced Bourbon"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Dislikes / Avoid (comma separated)</label>
+            <input name="dislikes" value="${esc((mem.dislikes || []).join(', '))}" placeholder="e.g. Overly sweet drinks, anise, smoky scotch"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+          </div>
+          <div>
+            <label class="block text-bar-muted font-semibold mb-1">Palate Notes for Gemini</label>
+            <textarea name="palateNotes" rows="3" placeholder="e.g. Prefers crisp dry cocktails, loves blue cheese olives, enjoys high-proof sours"
+              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(mem.palateNotes || '')}</textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-bar-bg font-bold text-sm">Save Profile</button>
+        </form>
+      `);
+
+      $('palate-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const updated = members.map(m => m.id === memberId ? {
+          ...m,
+          name: fd.get('name').trim(),
+          likes: fd.get('likes').split(',').map(s => s.trim()).filter(Boolean),
+          dislikes: fd.get('dislikes').split(',').map(s => s.trim()).filter(Boolean),
+          palateNotes: fd.get('palateNotes').trim()
+        } : m);
+        await updateDoc(doc(db, 'homebar_households', state.householdId), { members: updated });
+        showToast('Palate profile updated!');
+        closeModal();
+      });
+    }
+
+    // --- QUICK USER SWITCHER MODAL ---
+    function openUserSwitcherModal() {
+      const members = state.household?.members || [];
+      openModal("Who's Pouring?", `
+        <div class="space-y-2">
+          ${members.map(m => `
+            <button data-quick-switch="${esc(m.id)}" class="w-full flex items-center justify-between p-3.5 rounded-xl border transition ${
+              m.id === state.memberId ? 'bg-amber-500/15 border-amber-500/50 text-amber-300' : 'bg-bar-bg border-bar-border text-bar-cream hover:border-amber-500/30'
+            }">
+              <span class="font-bold text-sm">${esc(m.name)}</span>
+              <span class="text-xs">${m.id === state.memberId ? 'Active ✓' : 'Switch →'}</span>
+            </button>`).join('')}
+        </div>
+      `);
+    }
+
+    // --- JIGGER CHEAT SHEET MODAL ---
+    function openJiggerModal() {
+      openModal('⚖️ Your 0.75 oz / 1.5 oz Jigger Guide', `
+        <div class="space-y-3 text-xs">
+          <p class="text-bar-muted">Quick pour marks for your double-sided <strong>0.75 oz (small)</strong> / <strong>1.5 oz (large)</strong> jigger:</p>
+          <div class="overflow-hidden rounded-xl border border-bar-border">
+            <table class="w-full text-left">
+              <thead class="bg-bar-bg text-bar-muted uppercase text-[10px]">
+                <tr><th class="px-3 py-2">Recipe Calls For</th><th class="px-3 py-2">How to Pour</th></tr>
+              </thead>
+              <tbody class="divide-y divide-bar-border text-bar-cream">
+                <tr><td class="px-3 py-2 font-bold text-amber-300">0.25 oz</td><td class="px-3 py-2">Just under halfway up small side (½ tbsp)</td></tr>
+                <tr><td class="px-3 py-2 font-bold text-amber-300">0.5 oz</td><td class="px-3 py-2">About ¾ up the small side (1 tbsp)</td></tr>
+                <tr><td class="px-3 py-2 font-bold text-amber-300">0.75 oz</td><td class="px-3 py-2">1 full small side</td></tr>
+                <tr><td class="px-3 py-2 font-bold text-amber-300">1.0 oz</td><td class="px-3 py-2">1 full small + ¼ oz (or 2 tbsp)</td></tr>
+                <tr><td class="px-3 py-2 font-bold text-amber-300">1.5 oz</td><td class="px-3 py-2">1 full large side</td></tr>
+                <tr><td class="px-3 py-2 font-bold text-amber-300">2.0 oz</td><td class="px-3 py-2">1 full large + 1 tbsp (or 1 large + 1 small = 2.25 oz)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 7. GEMINI API INTEGRATION
+    // =========================================================================
+    async function callGeminiJSON(contents, systemInstruction = null) {
+      const apiKey = (state.household?.geminiApiKey || '').trim();
+      if (!apiKey) throw new Error('Missing Gemini API key in Household settings.');
+      const model = state.household?.geminiModel || 'gemini-3.8-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const body = {
+        contents,
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json'
+        }
+      };
+      if (systemInstruction) {
+        body.system_instruction = { parts: [{ text: systemInstruction }] };
+      }
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error?.message || `HTTP ${res.status}`);
+      }
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      return JSON.parse(cleaned);
+    }
+
+    async function sendAiPrompt(userText) {
+      if (state.aiBusy) return;
+      const targetId = $('ai-target-user').value;
+      const allowMissing = $('ai-allow-missing').checked;
+
+      const members = state.household?.members || [];
+      const targetMembers = targetId === 'both' ? members : members.filter(m => m.id === targetId);
+      const targetLabel = targetId === 'both' ? 'Everyone' : (targetMembers[0]?.name || 'User');
+
+      state.chatMessages.push({
+        role: 'user',
+        text: userText,
+        meta: `For: ${targetLabel} • ${allowMissing ? 'Store Run Mode ON' : 'In-Stock Only'}`
+      });
+      state.aiBusy = true;
+      $('ai-send-btn').disabled = true;
+      renderAiChat();
+
+      try {
+        const inStock = state.inventory.filter(i => i.status !== 'empty');
+        const expiringSoon = inStock.filter(i => {
+          const ex = getExpiryInfo(i);
+          return ex && (ex.state === 'soon' || ex.state === 'expired');
+        });
+
+        const recentLogs = state.drinkLogs
+          .filter(l => targetId === 'both' || l.userId === targetId)
+          .slice(0, 15)
+          .map(l => `${getMemberName(l.userId)} tried "${l.drinkName}" (${l.rating})${l.notes ? ` — "${l.notes}"` : ''}${l.tweaks ? ` [tweak: ${l.tweaks}]` : ''}`);
+
+        const palateContext = targetMembers.map(m =>
+          `- ${m.name}: Likes [${(m.likes || []).join(', ') || 'open'}]; Dislikes [${(m.dislikes || []).join(', ') || 'none'}]; Notes: ${m.palateNotes || 'none'}`
+        ).join('\n');
+
+        const systemInstruction = `You are a creative craft cocktail bartender helping a couple manage their home bar.
+User's jigger is 0.75 oz / 1.5 oz — tune specs nicely to 0.25, 0.5, 0.75, 1, 1.5, 2 oz pours.
+
+TARGET DRINKER(S):
+${palateContext}
+
+RECENT DRINK HISTORY & RATINGS:
+${recentLogs.length ? recentLogs.join('\n') : 'No drinks logged yet.'}
+
+CURRENT IN-STOCK BAR INVENTORY:
+${inStock.map(i => `- ${i.name} (${i.category}, ${i.status}, ${i.storage}${i.bottleRole ? ', ' + i.bottleRole : ''}${i.notes ? ' — ' + i.notes : ''})`).join('\n')}
+
+EXPIRING SOON / PRIORITY TO USE:
+${expiringSoon.length ? expiringSoon.map(i => `- ${i.name} (peak/expiry: ${i.expiryDate})`).join('\n') : 'None currently urgent.'}
+
+MISSING INGREDIENTS RULE:
+${allowMissing
+  ? 'ALLOW MISSING INGREDIENTS IS ON: You MAY suggest cocktails requiring 1-3 ingredients NOT currently in inventory (especially easy grocery or liquor store grabs) if they make a better match for the request. Mark inStock: false on those ingredients and list them in missingIngredients.'
+  : 'ALLOW MISSING INGREDIENTS IS OFF (STRICT): ONLY use ingredients from the CURRENT IN-STOCK BAR INVENTORY above (plus ice/water). Every ingredient must have inStock: true and missingIngredients MUST be [].'
+}
+
+Return STRICT JSON matching this schema:
+{
+  "reply": "Conversational, concise bartender message (2-4 sentences)",
+  "recipes": [
+    {
+      "name": "Drink Name",
+      "tagline": "Short flavor tagline",
+      "baseSpirit": "Bourbon | Rye | Gin | Vodka | Tequila | Liqueur",
+      "method": "stir | shake | build | hot",
+      "ingredients": [
+        { "name": "Exact bottle/ingredient name", "amount": "1.5", "unit": "oz", "inStock": true }
+      ],
+      "missingIngredients": [],
+      "garnish": "Garnish description",
+      "instructions": "Concise build steps",
+      "whyItFits": "1 sentence on why this fits their palate/bar"
+    }
+  ]
+}
+Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answering a non-recipe question).`;
+
+        // Build multi-turn history
+        const contents = state.chatMessages.map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.role === 'user' ? m.text : JSON.stringify({ reply: m.reply, recipes: m.recipes || [] }) }]
+        }));
+
+        const parsed = await callGeminiJSON(contents, systemInstruction);
+        state.chatMessages.push({
+          role: 'model',
+          reply: parsed.reply || 'Here are a few pours tailored to your bar:',
+          recipes: Array.isArray(parsed.recipes) ? parsed.recipes : []
+        });
+      } catch (err) {
+        console.error(err);
+        state.chatMessages.push({
+          role: 'model',
+          reply: `Couldn't reach Gemini (${err.message}). Double-check your Gemini API key and model in the Household tab.`,
+          recipes: []
+        });
+      } finally {
+        state.aiBusy = false;
+        $('ai-send-btn').disabled = false;
+        renderAiChat();
+      }
+    }
+
+    async function addMissingToRestock(items, linkedRecipeName = '') {
+      const existingNames = new Set(state.restock.map(r => (r.name || '').toLowerCase()));
+      let added = 0;
+      for (const name of items) {
+        if (!name || existingNames.has(name.toLowerCase())) continue;
+        await addDoc(collection(db, 'homebar_households', state.householdId, 'restock'), {
+          name,
+          linkedRecipeName,
+          addedByUid: state.memberId,
+          checked: false,
+          createdAt: new Date().toISOString()
+        });
+        added++;
+      }
+      showToast(added ? `Added ${added} item(s) to Restock List` : 'Already on your Restock List');
+    }
+
+    // =========================================================================
+    // 8. ONE-CLICK BACKFILL ("SEED OUR CURRENT BAR")
+    // =========================================================================
+    async function seedCurrentBar() {
+      if (state.inventory.length > 0 && !confirm('Your bar already has items. Add the starter backfill items anyway?')) return;
+
+      showToast('Seeding your bar…');
+      const hid = state.householdId;
+      const now = new Date().toISOString();
+
+      const seedInventory = [
+        // Whiskey, Bourbon & Rye
+        { name: 'High West Cask Strength', category: 'Whiskey & Bourbon', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'High-proof — ideal for bold Old Fashioneds & Morgenthaler Amaretto Sours' },
+        { name: 'Heaven Hill Bottled-in-Bond', category: 'Whiskey & Bourbon', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: '7-Year Bourbon, 100 proof — workhorse for sours, Paper Planes & classics' },
+        { name: 'Remus Straight Bourbon Whiskey', category: 'Whiskey & Bourbon', bottleRole: 'sipper', status: 'opened', storage: 'shelf', notes: 'Ross & Squibb Single Barrel' },
+        { name: 'Eagle Rare 10 Year', category: 'Whiskey & Bourbon', bottleRole: 'sipper', status: 'opened', storage: 'shelf', notes: 'Kentucky Straight Bourbon — great neat or minimalist sipper' },
+        { name: 'Larceny Small Batch', category: 'Whiskey & Bourbon', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Wheated Bourbon — softer, sweeter profile' },
+        { name: "Angel's Envy", category: 'Whiskey & Bourbon', bottleRole: 'sipper', status: 'opened', storage: 'shelf', notes: 'Bourbon finished in Port Wine Barrels' },
+        { name: 'Bulleit Bourbon', category: 'Whiskey & Bourbon', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Frontier Whiskey — high-rye bourbon' },
+        { name: 'Bulleit 95 Rye', category: 'Whiskey & Bourbon', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Spicy rye workhorse for Manhattans & Revolvers' },
+        { name: '1816 Indiana Rye', category: 'Whiskey & Bourbon', bottleRole: 'sipper', status: 'opened', storage: 'shelf', notes: 'Limited Release Rye' },
+        { name: 'Crown Royal Original', category: 'Whiskey & Bourbon', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Original Canadian Whisky' },
+        { name: 'Skrewball Peanut Butter Whiskey', category: 'Whiskey & Bourbon', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Flavored whiskey — great for dessert drinks' },
+        { name: 'Howler Head', category: 'Whiskey & Bourbon', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Banana-flavored Kentucky Straight Bourbon' },
+
+        // Agave, Gin & Vodka
+        { name: 'Casamigos Blanco Tequila', category: 'Tequila & Agave', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Clean blanco tequila for Margaritas' },
+        { name: '1800 Reposado Tequila', category: 'Tequila & Agave', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Oak-aged reposado — great with Mole bitters' },
+        { name: 'Mermaid Gin', category: 'Gin', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', openedDate: '2026-12-04', notes: 'Isle of Wight Small Batch — Val favorite for Martinis' },
+        { name: 'Ketel One Vodka', category: 'Vodka', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Crisp wheat vodka' },
+        { name: "Tito's Handmade Vodka", category: 'Vodka', bottleRole: 'workhorse', status: 'opened', storage: 'shelf', notes: 'Corn-based vodka' },
+
+        // Vermouth & Aperitifs
+        { name: 'Dolin Dry Vermouth', category: 'Vermouth & Aperitifs', bottleRole: 'modifier', status: 'opened', storage: 'fridge', openedDate: '2026-12-04', expiryDate: '2027-01-04', shelfLifeDays: 31, needsFridgeAfterOpen: true, notes: '375 mL half-bottle — peak 3–4 weeks refrigerated, usable 2–3 months' },
+        { name: 'Dolin Rouge Sweet Vermouth', category: 'Vermouth & Aperitifs', bottleRole: 'modifier', status: 'unopened', storage: 'shelf', shelfLifeDays: 45, needsFridgeAfterOpen: true, notes: '375 mL — move to fridge once cracked (~1–2 months peak)' },
+        { name: 'Aperol', category: 'Vermouth & Aperitifs', bottleRole: 'modifier', status: 'opened', storage: 'fridge', openedDate: '2026-12-05', expiryDate: '2027-03-05', shelfLifeDays: 90, needsFridgeAfterOpen: true, notes: '11% ABV bitter orange aperitivo — chilled storage keeps citrus bright' },
+
+        // Liqueurs & Amari
+        { name: 'Amaro Nonino Quintessentia', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Grappa-based Italian amaro — key for Paper Plane & Black Manhattan' },
+        { name: 'Cointreau', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Orange liqueur' },
+        { name: 'Licor 43', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Original vanilla-citrus Spanish liqueur' },
+        { name: 'St. George Spiced Pear Liqueur', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: '20% ABV Bartlett pear brandy with cinnamon & clove' },
+        { name: 'St. George NOLA Coffee Liqueur', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Craft chicory coffee liqueur' },
+        { name: 'St. Elizabeth Allspice Dram', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Baking spice liqueur — star of the Lion’s Tail' },
+        { name: 'Lucano Anniversario Limoncello', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: '30% ABV Sorrento lemon liqueur (can also store in freezer)' },
+        { name: 'Disaronno Originale Amaretto', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Classic Italian amaretto' },
+        { name: 'Baileys Original Irish Cream', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'unopened', storage: 'shelf', shelfLifeDays: 180, needsFridgeAfterOpen: true, notes: 'Dairy cream — refrigerate after opening; check bottling date' },
+        { name: 'Pre-Mixed Espresso Martini', category: 'Liqueurs & Amari', bottleRole: 'mixer', status: 'unopened', storage: 'shelf', shelfLifeDays: 30, needsFridgeAfterOpen: true, notes: 'Ready-to-pour bottled cocktail — chill & shake with ice' },
+        { name: 'Premium Blend Choco Noir', category: 'Liqueurs & Amari', bottleRole: 'modifier', status: 'unopened', storage: 'shelf', shelfLifeDays: 30, needsFridgeAfterOpen: true, notes: '14% ABV chocolate cream wine — do sniff/pour check before using; keep away from citrus' },
+
+        // Bitters
+        { name: 'Angostura Aromatic Bitters', category: 'Bitters', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Standard aromatic bitters' },
+        { name: 'Fee Brothers Black Walnut Bitters', category: 'Bitters', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: '5 fl oz — earthy maple & fall walnut notes' },
+        { name: 'Bittercube Orange Bitters', category: 'Bitters', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Craft orange bitters' },
+        { name: 'Bittercube Cherry Bark Vanilla Bitters', category: 'Bitters', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: 'Great in Manhattans & Old Fashioneds' },
+        { name: 'Bittermens Xocolatl Mole Bitters', category: 'Bitters', bottleRole: 'modifier', status: 'opened', storage: 'shelf', notes: '5 fl oz — spiced chocolate, pairs with Reposado & whiskey' },
+
+        // Syrups & Mixers
+        { name: 'Master of Mixes Simple Syrup', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'fridge', shelfLifeDays: 180, needsFridgeAfterOpen: true, notes: 'Cane sugar, 375 mL — refrigerate once opened' },
+        { name: 'Master of Mixes Lemon Juice', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'fridge', shelfLifeDays: 60, needsFridgeAfterOpen: true, notes: 'Single Pressed, 375 mL' },
+        { name: 'Master of Mixes Lime Juice', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'fridge', shelfLifeDays: 60, needsFridgeAfterOpen: true, notes: 'Single Pressed, 375 mL' },
+        { name: 'Prepared Honey Syrup', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'low', storage: 'fridge', openedDate: '2026-11-20', expiryDate: '2026-12-20', shelfLifeDays: 30, needsFridgeAfterOpen: true, notes: '~1 oz remaining — use soon in Bee’s Knees or Gold Rush' },
+        { name: 'Honey', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'shelf', notes: 'Mix 1:1 with warm water for fresh honey syrup' },
+        { name: 'Maple Syrup', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'fridge', shelfLifeDays: 365, needsFridgeAfterOpen: true, notes: 'Keep refrigerated after opening' },
+        { name: "Rose's Grenadine Syrup", category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'shelf', notes: 'Sweet pomegranate-style syrup' },
+        { name: 'Club Soda', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'unopened', storage: 'shelf', notes: 'Small blue-labeled bottle' },
+        { name: 'Spicy Ginger Beer', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'unopened', storage: 'fridge', notes: 'For Kentucky & Moscow Mules' },
+        { name: 'Apple Cider', category: 'Syrups & Mixers', bottleRole: 'mixer', status: 'opened', storage: 'fridge', openedDate: '2026-12-04', expiryDate: '2026-12-18', shelfLifeDays: 14, needsFridgeAfterOpen: true, notes: 'For Apple Cider Mules & Mulled Cider' },
+
+        // Garnishes & Pantry
+        { name: 'Tassos Blue Cheese Stuffed Greek Olives', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'fridge', openedDate: '2026-12-04', expiryDate: '2026-12-25', shelfLifeDays: 21, needsFridgeAfterOpen: true, notes: 'Keep submerged in brine; finish within 2–3 weeks' },
+        { name: 'Fresh Lemons', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'fridge', shelfLifeDays: 14, notes: 'For fresh juice & expressed peels' },
+        { name: 'Fresh Oranges', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'fridge', shelfLifeDays: 14, notes: 'Navel/Blood orange for expressed peels & mulled cider' },
+        { name: 'Crisp Apples', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'fridge', shelfLifeDays: 14, notes: 'Thin garnish slices' },
+        { name: 'Badia Cinnamon Sticks', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'shelf', notes: 'Dry spice garnish & mulled cider' },
+        { name: 'Whole Cloves', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'shelf', notes: 'For Hot Toddies & Mulled Cider' },
+        { name: 'Star Anise', category: 'Garnishes & Pantry', bottleRole: 'garnish', status: 'opened', storage: 'shelf', notes: 'For Hot Toddies & Mulled Cider' }
+      ];
+
+      const seedRecipes = [
+        {
+          name: 'Holiday Maple Old Fashioned', source: 'canned', baseSpirit: 'Bourbon', method: 'stir',
+          tagline: 'Rich, earthy, and warming with Black Walnut bitters and citrus oils.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Heaven Hill BiB, Bulleit Bourbon, or Larceny', matchAny: ['heaven hill', 'bulleit bourbon', 'larceny'] },
+            { amount: '0.25–0.5', unit: 'oz', name: 'Maple Syrup', matchAny: ['maple syrup'] },
+            { amount: '2–3', unit: 'dashes', name: 'Fee Brothers Black Walnut Bitters', matchAny: ['black walnut bitters'] }
+          ],
+          garnish: 'Expressed orange peel & Badia cinnamon stick',
+          instructions: 'Stir all liquid ingredients over a large ice cube for 20–30 seconds. Express orange peel over the glass and garnish.'
+        },
+        {
+          name: 'Spiced Pear Old Fashioned', source: 'canned', baseSpirit: 'Bourbon', method: 'stir',
+          tagline: 'Autumn orchard spice without feeling heavy.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Bulleit Bourbon, Heaven Hill BiB, or Bulleit 95 Rye', matchAny: ['bulleit', 'heaven hill'] },
+            { amount: '0.5', unit: 'oz', name: 'St. George Spiced Pear Liqueur', matchAny: ['spiced pear'] },
+            { amount: '2', unit: 'dashes', name: 'Angostura or Black Walnut Bitters', matchAny: ['angostura', 'black walnut'] }
+          ],
+          garnish: 'Expressed orange peel or thin crisp apple slice',
+          instructions: 'Stir over a large ice cube for 20–30 seconds and garnish.'
+        },
+        {
+          name: 'Winter / Perfect / Black Manhattan', source: 'canned', baseSpirit: 'Rye', method: 'stir',
+          tagline: 'Classic spiced rye & vermouth — swap for Amaro Nonino for a Black Manhattan or split Rouge/Dry for Perfect.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Bulleit 95 Rye, 1816 Indiana Rye, or Heaven Hill BiB', matchAny: ['rye', 'heaven hill'] },
+            { amount: '1', unit: 'oz', name: 'Dolin Rouge Sweet Vermouth (or Amaro Nonino)', matchAny: ['dolin rouge', 'amaro nonino'] },
+            { amount: '2', unit: 'dashes', name: 'Angostura Bitters', matchAny: ['angostura'] }
+          ],
+          garnish: 'Expressed orange peel (add dark cherry once restocked)',
+          instructions: 'Stir with ice for 25–30 seconds and strain into a chilled coupe or over a large rock.'
+        },
+        {
+          name: 'Spiced Vanilla Old Fashioned', source: 'canned', baseSpirit: 'Bourbon', method: 'stir',
+          tagline: "Smooth Licor 43 vanilla sweetness layered with Allspice Dram's holiday spice.",
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Bulleit Bourbon, Larceny, or Remus', matchAny: ['bulleit bourbon', 'larceny', 'remus'] },
+            { amount: '0.5', unit: 'oz', name: 'Licor 43', matchAny: ['licor 43'] },
+            { amount: '0.25', unit: 'oz', name: 'St. Elizabeth Allspice Dram', matchAny: ['allspice dram'] },
+            { amount: '2', unit: 'dashes', name: 'Angostura or Bittercube Orange Bitters', matchAny: ['angostura', 'orange bitters'] }
+          ],
+          garnish: 'Expressed orange peel and cinnamon stick',
+          instructions: 'Stir over a large ice cube for 20–30 seconds and garnish.'
+        },
+        {
+          name: 'Revolver', source: 'canned', baseSpirit: 'Rye', method: 'stir',
+          tagline: 'Sleek, coffee-kissed whiskey sipper built for St. George NOLA.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Heaven Hill BiB or Bulleit 95 Rye', matchAny: ['heaven hill', 'bulleit 95 rye'] },
+            { amount: '0.5', unit: 'oz', name: 'St. George NOLA Coffee Liqueur', matchAny: ['nola coffee'] },
+            { amount: '2', unit: 'dashes', name: 'Bittercube Orange Bitters', matchAny: ['orange bitters'] }
+          ],
+          garnish: 'Expressed orange peel',
+          instructions: 'Stir with ice for 25–30 seconds and strain into a chilled coupe or over a large rock.'
+        },
+        {
+          name: 'Banana Bread Old Fashioned', source: 'canned', baseSpirit: 'Bourbon', method: 'stir',
+          tagline: 'Dessert-leaning crowd-pleaser pairing Howler Head with Black Walnut bitters.',
+          ingredients: [
+            { amount: '1', unit: 'oz', name: 'Howler Head Banana Bourbon', matchAny: ['howler head'] },
+            { amount: '1', unit: 'oz', name: 'Bulleit Bourbon or Heaven Hill BiB', matchAny: ['bulleit bourbon', 'heaven hill'] },
+            { amount: '0.25', unit: 'oz', name: 'Maple Syrup', optional: true, matchAny: ['maple syrup'] },
+            { amount: '2–3', unit: 'dashes', name: 'Fee Brothers Black Walnut Bitters', matchAny: ['black walnut'] }
+          ],
+          garnish: 'Expressed orange peel & cinnamon stick',
+          instructions: 'Stir over a large ice cube for 20–30 seconds and garnish.'
+        },
+        {
+          name: 'Limoncello Old Fashioned', source: 'canned', baseSpirit: 'Bourbon', method: 'stir',
+          tagline: 'Bright Sorrento lemon-zest sweetness without pulling out the shaker.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Bulleit Bourbon, Bulleit 95 Rye, or Larceny', matchAny: ['bulleit', 'larceny'] },
+            { amount: '0.5', unit: 'oz', name: 'Lucano Anniversario Limoncello', matchAny: ['limoncello'] },
+            { amount: '2–3', unit: 'dashes', name: 'Angostura or Bittercube Orange Bitters', matchAny: ['angostura', 'orange bitters'] }
+          ],
+          garnish: 'Expressed lemon or orange peel',
+          instructions: 'Stir over ice for 20–30 seconds until well chilled.'
+        },
+        {
+          name: 'Paper Plane', source: 'canned', baseSpirit: 'Bourbon', method: 'shake',
+          tagline: 'Modern classic — bitter, bright, and perfectly balanced with the exact canonical bottles.',
+          ingredients: [
+            { amount: '0.75', unit: 'oz', name: 'Heaven Hill BiB (or Remus Single Barrel)', matchAny: ['heaven hill', 'remus'] },
+            { amount: '0.75', unit: 'oz', name: 'Amaro Nonino Quintessentia', matchAny: ['amaro nonino'] },
+            { amount: '0.75', unit: 'oz', name: 'Aperol', matchAny: ['aperol'] },
+            { amount: '0.75', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] }
+          ],
+          garnish: 'None (optional mini paper plane)',
+          instructions: 'Shake hard with ice and double-strain into a chilled coupe.'
+        },
+        {
+          name: 'Morgenthaler-Style Amaretto Sour', source: 'canned', baseSpirit: 'Bourbon', method: 'shake',
+          tagline: 'High-proof bourbon elevates Disaronno from overly sweet to craft-bar gold.',
+          ingredients: [
+            { amount: '1.5', unit: 'oz', name: 'Disaronno Originale Amaretto', matchAny: ['disaronno'] },
+            { amount: '0.75', unit: 'oz', name: 'High West Cask Strength (or Heaven Hill BiB)', matchAny: ['high west', 'heaven hill'] },
+            { amount: '1', unit: 'oz', name: 'Fresh Lemon Juice', matchAny: ['lemon'] },
+            { amount: '1', unit: 'barspoon', name: 'Simple Syrup', matchAny: ['simple syrup'] }
+          ],
+          garnish: 'Expressed lemon peel',
+          instructions: 'Shake hard with ice and strain over fresh ice in a rocks glass.'
+        },
+        {
+          name: 'Bittered Holiday Gold Rush', source: 'canned', baseSpirit: 'Bourbon', method: 'shake',
+          tagline: 'Autumn upgrade to the classic honey-lemon whiskey sour.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Heaven Hill BiB or Bulleit Bourbon', matchAny: ['heaven hill', 'bulleit bourbon'] },
+            { amount: '0.75', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '0.75', unit: 'oz', name: 'Honey Syrup', matchAny: ['honey'] },
+            { amount: '2–3', unit: 'dashes', name: 'Angostura or Bittercube Orange Bitters', matchAny: ['angostura', 'orange bitters'] }
+          ],
+          garnish: 'Cinnamon stick',
+          instructions: 'Shake hard with ice, strain over fresh ice, and tuck in a cinnamon stick.'
+        },
+        {
+          name: 'Limoncello Whiskey Sour', source: 'canned', baseSpirit: 'Bourbon', method: 'shake',
+          tagline: 'Zesty, bright Italian Gold Rush riff.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Heaven Hill BiB or Bulleit Bourbon', matchAny: ['heaven hill', 'bulleit bourbon'] },
+            { amount: '0.75', unit: 'oz', name: 'Lucano Anniversario Limoncello', matchAny: ['limoncello'] },
+            { amount: '0.75', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '2', unit: 'dashes', name: 'Angostura or Bittercube Orange Bitters', matchAny: ['angostura', 'orange bitters'] }
+          ],
+          garnish: 'Expressed lemon peel (or rosemary once restocked)',
+          instructions: 'Shake hard with ice and strain over fresh ice.'
+        },
+        {
+          name: "Lion's Tail", source: 'canned', baseSpirit: 'Bourbon', method: 'shake',
+          tagline: 'House Favorite! Spiced bourbon sour powered by Allspice Dram and lime.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Bulleit Bourbon or Heaven Hill BiB', matchAny: ['bulleit bourbon', 'heaven hill'] },
+            { amount: '0.5', unit: 'oz', name: 'Lime Juice', matchAny: ['lime'] },
+            { amount: '0.5', unit: 'oz', name: 'St. Elizabeth Allspice Dram', matchAny: ['allspice dram'] },
+            { amount: '0.25', unit: 'oz', name: 'Simple Syrup or Licor 43', matchAny: ['simple syrup', 'licor 43'] },
+            { amount: '2', unit: 'dashes', name: 'Angostura Bitters', matchAny: ['angostura'] }
+          ],
+          garnish: 'Large square ice cube or chilled coupe',
+          instructions: 'Shake hard with ice and strain into a chilled coupe or over a large rock.'
+        },
+        {
+          name: 'Mermaid Gin Martini (Dry or Dirty)', source: 'canned', baseSpirit: 'Gin', method: 'stir',
+          tagline: "Val's House Favorite! Crisp, botanical, and savory with blue cheese olives.",
+          ingredients: [
+            { amount: '2.25–2.5', unit: 'oz', name: 'Mermaid Gin', matchAny: ['mermaid gin'] },
+            { amount: '0.5', unit: 'oz', name: 'Dolin Dry Vermouth', matchAny: ['dolin dry'] },
+            { amount: '1', unit: 'dash', name: 'Bittercube Orange Bitters (skip if dirty)', optional: true, matchAny: ['orange bitters'] },
+            { amount: '3', unit: 'olives', name: 'Tassos Blue Cheese Stuffed Olives (+ brine if dirty)', matchAny: ['olives'] }
+          ],
+          garnish: 'Skewered Tassos Blue Cheese Stuffed Greek Olives',
+          instructions: 'Chill glass first. Stir gin, vermouth, and brine/bitters hard with ice for 30 seconds until icy cold; strain into chilled glass.'
+        },
+        {
+          name: "Bee's Knees", source: 'canned', baseSpirit: 'Gin', method: 'shake',
+          tagline: 'Bright, floral Prohibition classic — great way to finish your honey syrup.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Mermaid Gin', matchAny: ['mermaid gin'] },
+            { amount: '0.75', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '0.75', unit: 'oz', name: 'Honey Syrup', matchAny: ['honey'] }
+          ],
+          garnish: 'Expressed lemon twist',
+          instructions: 'Shake hard with ice and strain into a chilled coupe.'
+        },
+        {
+          name: 'Classic Margarita', source: 'canned', baseSpirit: 'Tequila', method: 'shake',
+          tagline: 'Clean, sharp agave citrus without artificial mix.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Casamigos Blanco Tequila (or 1800 Reposado)', matchAny: ['casamigos', '1800 reposado'] },
+            { amount: '1', unit: 'oz', name: 'Cointreau', matchAny: ['cointreau'] },
+            { amount: '0.75', unit: 'oz', name: 'Lime Juice', matchAny: ['lime'] },
+            { amount: '0.25', unit: 'oz', name: 'Simple Syrup', optional: true, matchAny: ['simple syrup'] }
+          ],
+          garnish: 'Lime wheel (salt rim optional)',
+          instructions: 'Shake hard with ice and strain over fresh ice.'
+        },
+        {
+          name: 'Mole Tequila Old Fashioned', source: 'canned', baseSpirit: 'Tequila', method: 'stir',
+          tagline: 'Smoky-spiced chocolate and oak built around 1800 Reposado.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: '1800 Reposado Tequila', matchAny: ['1800 reposado'] },
+            { amount: '0.25', unit: 'oz', name: 'Maple Syrup or Simple Syrup', matchAny: ['maple syrup', 'simple syrup'] },
+            { amount: '2–3', unit: 'dashes', name: 'Bittermens Xocolatl Mole Bitters', matchAny: ['mole bitters'] }
+          ],
+          garnish: 'Expressed orange peel',
+          instructions: 'Stir over a large ice cube for 20–30 seconds and garnish.'
+        },
+        {
+          name: 'Toasted Mudslide / Baileys Nightcap', source: 'canned', baseSpirit: 'Vodka', method: 'shake',
+          tagline: 'Creamy chicory-coffee dessert sipper with Mole bitters depth.',
+          ingredients: [
+            { amount: '1', unit: 'oz', name: 'Ketel One or Tito’s Vodka', matchAny: ['ketel one', 'tito'] },
+            { amount: '1', unit: 'oz', name: 'St. George NOLA Coffee Liqueur', matchAny: ['nola coffee'] },
+            { amount: '1', unit: 'oz', name: 'Baileys Original Irish Cream', matchAny: ['baileys'] },
+            { amount: '1', unit: 'dash', name: 'Bittermens Xocolatl Mole Bitters', matchAny: ['mole bitters'] }
+          ],
+          garnish: 'Dusting of cocoa or coffee beans',
+          instructions: 'Stir or shake hard with ice and strain over a large rock.'
+        },
+        {
+          name: 'Apple Cider Kentucky Mule', source: 'canned', baseSpirit: 'Bourbon', method: 'build',
+          tagline: 'Crisp fall cider meets spicy ginger beer.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Bulleit Bourbon or Heaven Hill BiB', matchAny: ['bulleit bourbon', 'heaven hill'] },
+            { amount: '2', unit: 'oz', name: 'Apple Cider', matchAny: ['apple cider'] },
+            { amount: '0.5', unit: 'oz', name: 'Lime Juice', matchAny: ['lime'] },
+            { amount: '3–4', unit: 'oz', name: 'Spicy Ginger Beer', matchAny: ['ginger beer'] }
+          ],
+          garnish: 'Cinnamon stick & crisp apple slice',
+          instructions: 'Shake bourbon, cider, and lime with ice (or build over ice), top with ginger beer, and stir gently.'
+        },
+        {
+          name: 'Spiced Hot Toddy', source: 'canned', baseSpirit: 'Bourbon', method: 'hot',
+          tagline: 'Cozy cold-weather classic with honey, lemon, and warm spices.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Crown Royal, Larceny, or Bulleit Bourbon', matchAny: ['crown royal', 'larceny', 'bulleit'] },
+            { amount: '0.5', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '0.5', unit: 'oz', name: 'Honey or Honey Syrup', matchAny: ['honey'] },
+            { amount: '2–3', unit: 'dashes', name: 'Angostura Bitters', matchAny: ['angostura'] }
+          ],
+          garnish: 'Cinnamon stick, star anise, or clove-studded lemon wheel',
+          instructions: 'Combine whiskey, lemon, honey, and bitters in a mug. Top with hot water or brewed spiced tea and stir.'
+        },
+        {
+          name: 'Spiked Mulled Apple Cider', source: 'canned', baseSpirit: 'Bourbon', method: 'hot',
+          tagline: 'Warm stove-top holiday batch drink simmered with whole spices.',
+          ingredients: [
+            { amount: '1.5', unit: 'oz', name: 'Bourbon', matchAny: ['bulleit bourbon', 'heaven hill', 'larceny'] },
+            { amount: '0.5', unit: 'oz', name: 'St. George Spiced Pear Liqueur', optional: true, matchAny: ['spiced pear'] },
+            { amount: '5', unit: 'oz', name: 'Apple Cider (simmered with cinnamon, cloves, star anise, orange)', matchAny: ['apple cider'] }
+          ],
+          garnish: 'Cinnamon stick & orange slice',
+          instructions: 'Simmer cider with whole spices and sliced orange for 15–20 min. Pour over bourbon and spiced pear in a mug.'
+        },
+        {
+          name: 'Spiced Pear Gin Fizz', source: 'canned', baseSpirit: 'Gin', method: 'shake',
+          tagline: 'Holiday gin spritzer balancing Mermaid Gin botanicals with bright spiced pear.',
+          ingredients: [
+            { amount: '1.5', unit: 'oz', name: 'Mermaid Gin', matchAny: ['mermaid gin'] },
+            { amount: '0.75', unit: 'oz', name: 'St. George Spiced Pear Liqueur', matchAny: ['spiced pear'] },
+            { amount: '0.75', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '2', unit: 'dashes', name: 'Angostura or Bittercube Orange Bitters', matchAny: ['angostura', 'orange bitters'] },
+            { amount: '2', unit: 'oz', name: 'Club Soda', matchAny: ['club soda'] }
+          ],
+          garnish: 'Cinnamon stick or thin apple slice',
+          instructions: 'Shake gin, pear liqueur, lemon, and bitters hard with ice. Strain over fresh ice and top with club soda.'
+        },
+        {
+          name: 'Spiced Pear Moscow Mule', source: 'canned', baseSpirit: 'Vodka', method: 'build',
+          tagline: 'Fast, festive 2-minute vodka holiday riff.',
+          ingredients: [
+            { amount: '1.5', unit: 'oz', name: 'Ketel One or Tito’s Vodka', matchAny: ['ketel one', 'tito'] },
+            { amount: '0.75', unit: 'oz', name: 'St. George Spiced Pear Liqueur', matchAny: ['spiced pear'] },
+            { amount: '0.5', unit: 'oz', name: 'Lime Juice', matchAny: ['lime'] },
+            { amount: '3–4', unit: 'oz', name: 'Spicy Ginger Beer', matchAny: ['ginger beer'] }
+          ],
+          garnish: 'Cinnamon stick & crisp apple slice',
+          instructions: 'Shake vodka, pear liqueur, and lime with ice, strain over fresh ice, and top with spicy ginger beer.'
+        },
+        // Unlocks After Grocery Run
+        {
+          name: 'Cranberry Rosemary Bourbon Sour', source: 'canned', baseSpirit: 'Bourbon', method: 'shake',
+          tagline: 'Ruby-red holiday sour — unlocks after grabbing cranberry juice & fresh rosemary.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'Heaven Hill BiB or Bulleit Bourbon', matchAny: ['heaven hill', 'bulleit bourbon'] },
+            { amount: '1', unit: 'oz', name: 'Cranberry Juice', matchAny: ['cranberry juice'] },
+            { amount: '0.75', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '0.5', unit: 'oz', name: 'Honey or Maple Syrup', matchAny: ['honey', 'maple syrup'] },
+            { amount: '1', unit: 'sprig', name: 'Fresh Rosemary', matchAny: ['rosemary'] }
+          ],
+          garnish: 'Slapped rosemary sprig & fresh cranberries',
+          instructions: 'Shake liquids hard with ice, strain over fresh ice, and garnish with slapped rosemary and cranberries.'
+        },
+        {
+          name: 'Rosemary Limoncello Kentucky Mule', source: 'canned', baseSpirit: 'Bourbon', method: 'build',
+          tagline: 'Bright Sorrento lemon, bourbon, spicy ginger, and evergreen rosemary.',
+          ingredients: [
+            { amount: '1.5', unit: 'oz', name: 'Bulleit Bourbon', matchAny: ['bulleit bourbon'] },
+            { amount: '0.75', unit: 'oz', name: 'Lucano Anniversario Limoncello', matchAny: ['limoncello'] },
+            { amount: '0.5', unit: 'oz', name: 'Lemon Juice', matchAny: ['lemon'] },
+            { amount: '3–4', unit: 'oz', name: 'Spicy Ginger Beer', matchAny: ['ginger beer'] },
+            { amount: '1', unit: 'sprig', name: 'Fresh Rosemary', matchAny: ['rosemary'] }
+          ],
+          garnish: 'Slapped fresh rosemary sprig',
+          instructions: 'Build over ice, stir gently, and slap a rosemary sprig between your hands before tucking in.'
+        },
+        {
+          name: 'Dark Brown Sugar Winter Old Fashioned', source: 'canned', baseSpirit: 'Bourbon', method: 'stir',
+          tagline: 'Deep molasses richness paired with cask-strength bourbon and Black Walnut or Mole bitters.',
+          ingredients: [
+            { amount: '2', unit: 'oz', name: 'High West Cask Strength or Heaven Hill BiB', matchAny: ['high west', 'heaven hill'] },
+            { amount: '0.25–0.5', unit: 'oz', name: 'Dark Brown Sugar Syrup', matchAny: ['brown sugar'] },
+            { amount: '2–3', unit: 'dashes', name: 'Black Walnut or Xocolatl Mole Bitters', matchAny: ['black walnut', 'mole bitters'] }
+          ],
+          garnish: 'Expressed orange peel & dark cocktail cherry',
+          instructions: 'Stir over a large ice cube for 25–30 seconds and garnish.'
+        }
+      ];
+
+      const members = state.household?.members || [];
+      const valMember = members.find(m => m.id === 'val' || m.name.toLowerCase() === 'val');
+      const ownerMember = members.find(m => m.id !== valMember?.id) || members[0];
+
+      const seedLogs = [
+        {
+          userId: ownerMember?.id || state.memberId,
+          dateMade: '2026-12-04',
+          drinkName: "Lion's Tail",
+          bottlesUsed: 'Bulleit Bourbon, St. Elizabeth Allspice Dram, Lime Juice, Angostura Bitters',
+          rating: 'favorite',
+          notes: 'Delicious! Served over a big square rock in cut crystal.',
+          tweaks: 'Try the Licor 43 vanilla twist next round.',
+          createdAt: now
+        },
+        {
+          userId: valMember?.id || state.memberId,
+          dateMade: '2026-12-04',
+          drinkName: 'Mermaid Gin Martini',
+          bottlesUsed: 'Mermaid Gin, Dolin Dry Vermouth, Tassos Blue Cheese Stuffed Olives',
+          rating: 'favorite',
+          notes: 'Val loved hers! Frosty coupe with three blue cheese olives.',
+          tweaks: '',
+          createdAt: now
+        }
+      ];
+
+      const seedRestock = [
+        { name: 'Dark Cocktail Cherries (Luxardo / Amarena)', linkedRecipeName: 'Old Fashioneds & Manhattans' },
+        { name: 'Dark Brown Sugar', linkedRecipeName: 'Dark Brown Sugar Winter Old Fashioned' },
+        { name: 'Fresh Rosemary', linkedRecipeName: 'Cranberry Rosemary Bourbon Sour' },
+        { name: 'Fresh Cranberries', linkedRecipeName: 'Holiday Garnish' },
+        { name: 'Cranberry Juice', linkedRecipeName: 'Cranberry Rosemary Bourbon Sour' }
+      ];
+
+      const batch = writeBatch(db);
+      seedInventory.forEach(item => {
+        const ref = doc(collection(db, 'homebar_households', hid, 'inventory'));
+        batch.set(ref, {
+          brand: '', purchaseDate: '2026-12-04', openedDate: '', expiryDate: '',
+          shelfLifeDays: 0, needsFridgeAfterOpen: false, imageUrl: '',
+          ...item, updatedAt: now
+        });
+      });
+      seedRecipes.forEach(rec => {
+        const ref = doc(collection(db, 'homebar_households', hid, 'recipes'));
+        batch.set(ref, { ...rec, createdByUid: state.memberId, createdAt: now });
+      });
+      seedLogs.forEach(log => {
+        const ref = doc(collection(db, 'homebar_households', hid, 'drinkLogs'));
+        batch.set(ref, log);
+      });
+      seedRestock.forEach(rs => {
+        const ref = doc(collection(db, 'homebar_households', hid, 'restock'));
+        batch.set(ref, { ...rs, addedByUid: state.memberId, checked: false, createdAt: now });
+      });
+
+      await batch.commit();
+      showToast('Backfilled 53 bottles, 25 recipes, logs & restock list! 🥃');
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & DELEGATION
+    // =========================================================================
+    $('entry-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('entry-submit').disabled = true;
+      $('entry-submit').textContent = 'Connecting…';
+      await connectHousehold($('entry-household').value, $('entry-name').value);
+      $('entry-submit').disabled = false;
+      $('entry-submit').textContent = 'Open Bar';
+    });
+
+    // Bottom Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Header actions
+    $('btn-jigger').addEventListener('click', openJiggerModal);
+    $('btn-switch-user').addEventListener('click', openUserSwitcherModal);
+    $('modal-close').addEventListener('click', closeModal);
+    $('modal-overlay').addEventListener('click', (e) => { if (e.target === $('modal-overlay')) closeModal(); });
+
+    // Seed buttons
+    $('btn-seed-banner').addEventListener('click', seedCurrentBar);
+    $('btn-seed-settings').addEventListener('click', seedCurrentBar);
+
+    // Inventory tab controls
+    $('btn-add-item').addEventListener('click', () => openInventoryModal());
+    $('btn-scan-photo').addEventListener('click', openPhotoScannerModal);
+    $('inv-search').addEventListener('input', (e) => { state.invSearch = e.target.value; renderInventoryTab(); });
+
+    $('inv-status-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-status-filter]');
+      if (!btn) return;
+      state.invStatusFilter = btn.dataset.statusFilter;
+      renderInventoryTab();
+    });
+
+    $('inv-category-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-cat]');
+      if (!btn) return;
+      state.invCategoryFilter = btn.dataset.cat;
+      renderInventoryTab();
+    });
+
+    $('restock-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('restock-input').value.trim();
+      if (!name) return;
+      await addDoc(collection(db, 'homebar_households', state.householdId, 'restock'), {
+        name, addedByUid: state.memberId, checked: false, createdAt: new Date().toISOString()
+      });
+      $('restock-input').value = '';
+    });
+
+    // Global click delegation for dynamic cards & modals
+    document.addEventListener('click', async (e) => {
+      // Jump to tab button
+      const gotoBtn = e.target.closest('[data-goto-tab]');
+      if (gotoBtn) { switchTab(gotoBtn.dataset.gotoTab); return; }
+
+      // Quick user switch
+      const qsBtn = e.target.closest('[data-quick-switch]');
+      if (qsBtn) {
+        state.memberId = qsBtn.dataset.quickSwitch;
+        localStorage.setItem('hb_memberId', state.memberId);
+        renderHeader(); renderHouseholdTab(); renderHistoryTab(); renderAiControls();
+        closeModal();
+        showToast(`Switched to ${getCurrentMember().name}`);
+        return;
+      }
+
+      // Inventory actions
+      const actBtn = e.target.closest('[data-action]');
+      if (actBtn) {
+        const id = actBtn.dataset.id;
+        const item = state.inventory.find(i => i.id === id);
+        if (!item) return;
+
+        if (actBtn.dataset.action === 'edit-inv') {
+          openInventoryModal(item);
+        } else if (actBtn.dataset.action === 'crack') {
+          const today = todayISO();
+          const update = {
+            status: 'opened',
+            openedDate: today,
+            expiryDate: item.shelfLifeDays > 0 ? addDaysISO(today, item.shelfLifeDays) : (item.expiryDate || ''),
+            storage: item.needsFridgeAfterOpen ? 'fridge' : item.storage
+          };
+          await updateDoc(doc(db, 'homebar_households', state.householdId, 'inventory', id), update);
+          showToast(item.needsFridgeAfterOpen ? `Cracked ${item.name} — moved to Fridge! ❄️` : `Cracked ${item.name}!`);
+        } else if (actBtn.dataset.action === 'empty') {
+          await updateDoc(doc(db, 'homebar_households', state.householdId, 'inventory', id), {
+            status: 'empty',
+            finishedDate: todayISO()
+          });
+          if (confirm(`Marked "${item.name}" empty. Add it to your Restock List?`)) {
+            await addMissingToRestock([item.name], 'Refill');
+          }
+        } else if (actBtn.dataset.action === 'restock-item') {
+          await addMissingToRestock([item.name], 'Refill');
+        }
+        return;
+      }
+
+      // Restock actions
+      const rsDel = e.target.closest('[data-restock-del]');
+      if (rsDel) {
+        await deleteDoc(doc(db, 'homebar_households', state.householdId, 'restock', rsDel.dataset.restockDel));
+        return;
+      }
+
+      // Recipe card click
+      const recCard = e.target.closest('[data-open-recipe]');
+      if (recCard) { openRecipeModal(recCard.dataset.openRecipe); return; }
+
+      // AI recipe card actions
+      const aiSave = e.target.closest('[data-ai-save]');
+      if (aiSave) {
+        const [mIdx, rIdx] = aiSave.dataset.aiSave.split(':').map(Number);
+        const r = state.chatMessages[mIdx]?.recipes?.[rIdx];
+        if (!r) return;
+        await addDoc(collection(db, 'homebar_households', state.householdId, 'recipes'), {
+          name: r.name, source: 'ai', baseSpirit: r.baseSpirit || 'Mixed', method: r.method || 'shake',
+          tagline: r.tagline || r.whyItFits || '', ingredients: r.ingredients || [],
+          garnish: r.garnish || '', instructions: r.instructions || '',
+          createdByUid: state.memberId, createdAt: new Date().toISOString()
+        });
+        showToast(`Saved "${r.name}" to Recipes!`);
+        return;
+      }
+
+      const aiLog = e.target.closest('[data-ai-log]');
+      if (aiLog) {
+        const [mIdx, rIdx] = aiLog.dataset.aiLog.split(':').map(Number);
+        const r = state.chatMessages[mIdx]?.recipes?.[rIdx];
+        if (!r) return;
+        openLogPourModal({
+          drinkName: r.name,
+          bottlesUsed: (r.ingredients || []).map(i => i.name).slice(0, 3).join(', ')
+        });
+        return;
+      }
+
+      const aiRestock = e.target.closest('[data-ai-restock]');
+      if (aiRestock) {
+        const [mIdx, rIdx] = aiRestock.dataset.aiRestock.split(':').map(Number);
+        const r = state.chatMessages[mIdx]?.recipes?.[rIdx];
+        if (!r?.missingIngredients?.length) return;
+        await addMissingToRestock(r.missingIngredients, r.name);
+        return;
+      }
+
+      // History delete
+      const delLog = e.target.closest('[data-del-log]');
+      if (delLog) {
+        if (!confirm('Delete this drink log?')) return;
+        await deleteDoc(doc(db, 'homebar_households', state.householdId, 'drinkLogs', delLog.dataset.delLog));
+        return;
+      }
+
+      // Household member controls
+      const actMem = e.target.closest('[data-activate-member]');
+      if (actMem) {
+        state.memberId = actMem.dataset.activateMember;
+        localStorage.setItem('hb_memberId', state.memberId);
+        renderHeader(); renderHouseholdTab(); renderHistoryTab(); renderAiControls();
+        showToast(`Switched to ${getCurrentMember().name}`);
+        return;
+      }
+
+      const renMem = e.target.closest('[data-rename-member]');
+      if (renMem) { openPalateModal(renMem.dataset.renameMember); return; }
+    });
+
+    // Restock checkbox toggle
+    document.addEventListener('change', async (e) => {
+      const id = e.target.dataset?.restockToggle;
+      if (!id) return;
+      await updateDoc(doc(db, 'homebar_households', state.householdId, 'restock', id), { checked: e.target.checked });
+    });
+
+    // Recipes filters & button
+    $('recipe-search').addEventListener('input', (e) => { state.recSearch = e.target.value; renderRecipesTab(); });
+    $('btn-add-recipe').addEventListener('click', openNewRecipeModal);
+    $('recipe-availability-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rec-filter]');
+      if (!btn) return;
+      state.recAvailabilityFilter = btn.dataset.recFilter;
+      renderRecipesTab();
+    });
+    $('recipe-spirit-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rec-spirit]');
+      if (!btn) return;
+      state.recSpiritFilter = btn.dataset.recSpirit;
+      renderRecipesTab();
+    });
+
+    // AI Chat form & quick prompts
+    $('ai-chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const txt = $('ai-chat-input').value.trim();
+      if (!txt) return;
+      $('ai-chat-input').value = '';
+      sendAiPrompt(txt);
+    });
+    $('ai-quick-prompts').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-prompt]');
+      if (!btn) return;
+      sendAiPrompt(btn.dataset.prompt);
+    });
+    $('btn-clear-chat').addEventListener('click', () => { state.chatMessages = []; renderAiChat(); });
+
+    // History tab controls
+    $('btn-log-drink').addEventListener('click', () => openLogPourModal());
+    $('btn-edit-palate').addEventListener('click', () => openPalateModal(state.memberId));
+    $('history-user-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-hist-filter]');
+      if (!btn) return;
+      state.historyUserFilter = btn.dataset.histFilter;
+      renderHistoryTab();
+    });
+
+    // Household settings forms
+    $('btn-copy-code').addEventListener('click', () => {
+      navigator.clipboard?.writeText(state.householdId);
+      showToast('Household code copied!');
+    });
+
+    $('btn-save-household-name').addEventListener('click', async () => {
+      const name = $('set-bar-name').value.trim();
+      if (!name) return;
+      await updateDoc(doc(db, 'homebar_households', state.householdId), { name });
+      showToast('Bar name saved!');
+    });
+
+    $('add-member-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('new-member-name').value.trim();
+      if (!name) return;
+      const members = state.household?.members || [];
+      const id = slugify(name);
+      if (members.some(m => m.id === id)) { showToast('Member already exists'); return; }
+      await updateDoc(doc(db, 'homebar_households', state.householdId), {
+        members: [...members, { id, name, likes: [], dislikes: [], palateNotes: '' }]
+      });
+      $('new-member-name').value = '';
+      showToast(`Added ${name}`);
+    });
+
+    $('gemini-settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await updateDoc(doc(db, 'homebar_households', state.householdId), {
+        geminiApiKey: $('set-gemini-key').value.trim(),
+        geminiModel: $('set-gemini-model').value
+      });
+      showToast('Gemini settings saved for the household!');
+    });
+
+    $('btn-leave-household').addEventListener('click', () => {
+      detachListeners();
+      localStorage.removeItem('hb_householdId');
+      localStorage.removeItem('hb_memberId');
+      state.householdId = '';
+      state.memberId = '';
+      $('app-shell').classList.add('hidden');
+      $('entry-screen').classList.remove('hidden');
+    });
+
+    $('btn-export-json').addEventListener('click', () => {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        household: { ...state.household, geminiApiKey: '[REDACTED]' },
+        inventory: state.inventory,
+        recipes: state.recipes,
+        drinkLogs: state.drinkLogs,
+        restock: state.restock
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `home-bar-backup-${todayISO()}.json`;
+      a.click();
+    });
+
+    // =========================================================================
+    // 10. BOOTSTRAP
+    // =========================================================================
+    if (state.householdId) {
+      connectHousehold(state.householdId);
+    } else {
+      $('entry-screen').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
