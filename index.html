@@ -330,7 +330,7 @@
         <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
           <div>
             <h2 class="text-base font-bold text-bar-cream">Gemini API (Shared Household Key)</h2>
-            <p class="text-xs text-bar-muted">Saved to your household Firestore doc so both you and Val can use the AI Bartender & Photo Bottle Scanner automatically.</p>
+            <p class="text-xs text-bar-muted">Saved to your household Firestore doc so both you and Val can use the AI Bartender & Photo Bottle Scanner automatically. Automatically retries and switches to a backup model if one is busy.</p>
           </div>
           <form id="gemini-settings-form" class="space-y-3">
             <div>
@@ -340,10 +340,11 @@
               <p class="text-[11px] text-bar-muted mt-1">Get a key from Google AI Studio (<span class="text-amber-400">aistudio.google.com</span>).</p>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Gemini Model</label>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Primary Gemini Model</label>
               <select id="set-gemini-model" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500">
-                <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended — Fast & Multimodal)</option>
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / Low Cost)</option>
+                <option value="gemini-helium">gemini-helium (Recommended — Fast Everyday)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / High Reliability)</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash (Fast & Multimodal)</option>
                 <option value="gemini-4-neon">gemini-4-neon (Next-Gen Fast)</option>
                 <option value="gemini-4-hydrogen">gemini-4-hydrogen (Everyday Gen 4)</option>
                 <option value="gemini-4-carbon">gemini-4-carbon (Strongest Reasoning)</option>
@@ -462,6 +463,14 @@
       'Garnishes & Pantry': { bg: 'from-emerald-900/50 to-green-950/80', badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30', icon: '🫒' }
     };
 
+    const GEMINI_FALLBACK_MODELS = [
+      'gemini-helium',
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-4-neon',
+      'gemini-4-hydrogen'
+    ];
+
     const state = {
       householdId: localStorage.getItem('hb_householdId') || '',
       memberId: localStorage.getItem('hb_memberId') || '',
@@ -480,7 +489,8 @@
       recSearch: '',
       historyUserFilter: 'all',
       chatMessages: [],
-      aiBusy: false
+      aiBusy: false,
+      aiStatusText: ''
     };
 
     // =========================================================================
@@ -583,7 +593,6 @@
 
         const found = keywords.some(kw => {
           if (!kw) return false;
-          // Match whole keyword or significant words (>=4 chars)
           if (stockText.some(st => st.includes(kw))) return true;
           const parts = kw.split(/\s+/).filter(w => w.length >= 4 && !['fresh', 'juice', 'syrup', 'bitters', 'sweet', 'spiced', 'small', 'large', 'splash'].includes(w));
           if (parts.length && stockText.some(st => parts.every(p => st.includes(p)))) return true;
@@ -635,7 +644,7 @@
             code: hid,
             members,
             geminiApiKey: '',
-            geminiModel: 'gemini-3.8-flash',
+            geminiModel: 'gemini-helium',
             jiggerSmallOz: 0.75,
             jiggerLargeOz: 1.5,
             createdAt: new Date().toISOString()
@@ -750,7 +759,6 @@
       const openRestockCount = state.restock.filter(r => !r.checked).length;
       $('restock-count').textContent = openRestockCount;
 
-      // Update status pills
       document.querySelectorAll('#inv-status-filters button').forEach(btn => {
         const active = btn.dataset.statusFilter === state.invStatusFilter;
         btn.className = active
@@ -768,7 +776,6 @@
         return;
       }
 
-      // Category pills
       const cats = ['All', ...CATEGORIES];
       $('inv-category-filters').innerHTML = cats.map(c => {
         const active = state.invCategoryFilter === c;
@@ -777,7 +784,6 @@
         }">${esc(c)}</button>`;
       }).join('');
 
-      // Filter items
       const q = state.invSearch.trim().toLowerCase();
       const filtered = state.inventory.filter(item => {
         if (state.invStatusFilter === 'in_stock' && item.status === 'empty') return false;
@@ -795,7 +801,6 @@
         return true;
       });
 
-      // Sort expiring filter by nearest expiry first
       if (state.invStatusFilter === 'expiring') {
         filtered.sort((a, b) => (a.expiryDate || '9999-99-99').localeCompare(b.expiryDate || '9999-99-99'));
       }
@@ -981,7 +986,7 @@
         }
         return `
           <div class="space-y-3">
-            <div class="max-w-[95%] px-4 py-3 rounded-2xl rounded-bl-sm bg-bar-card border border-bar-border text-sm text-bar-cream leading-relaxed whitespace-pre-line">
+            <div class="max-w-[95%] px-4 py-3 rounded-2xl rounded-bl-sm bg-bar-card border ${msg.isError ? 'border-rose-500/40 text-rose-200' : 'border-bar-border text-bar-cream'} text-sm leading-relaxed whitespace-pre-line">
               ${esc(msg.reply || msg.text || '')}
             </div>
             ${(msg.recipes || []).map((r, rIdx) => `
@@ -1022,7 +1027,7 @@
               </div>
             `).join('')}
           </div>`;
-      }).join('') + (state.aiBusy ? `<div class="p-4 rounded-2xl bg-bar-card border border-bar-border text-xs text-amber-300 animate-pulse">Shaking up ideas with Gemini…</div>` : '');
+      }).join('') + (state.aiBusy ? `<div class="p-4 rounded-2xl bg-bar-card border border-bar-border text-xs text-amber-300 animate-pulse">${esc(state.aiStatusText || 'Shaking up ideas with Gemini…')}</div>` : '');
     }
 
     // --- TAB 4: HISTORY & LIKES/DISLIKES ---
@@ -1089,7 +1094,14 @@
       $('set-bar-name').value = state.household.name || 'Our Home Bar';
       $('set-household-code').value = state.householdId;
       $('set-gemini-key').value = state.household.geminiApiKey || '';
-      $('set-gemini-model').value = state.household.geminiModel || 'gemini-3.8-flash';
+
+      const modelSelect = $('set-gemini-model');
+      const savedModel = state.household.geminiModel || 'gemini-helium';
+      if ([...modelSelect.options].some(o => o.value === savedModel)) {
+        modelSelect.value = savedModel;
+      } else {
+        modelSelect.value = 'gemini-helium';
+      }
 
       const members = state.household.members || [];
       $('members-list').innerHTML = members.map(m => {
@@ -1319,6 +1331,7 @@
       $('btn-run-scan').addEventListener('click', async () => {
         if (!base64Image) return;
         $('btn-run-scan').disabled = true;
+        $('scan-status').textContent = 'Analyzing bottles…';
         $('scan-status').classList.remove('hidden');
         $('scan-results').classList.add('hidden');
 
@@ -1345,7 +1358,10 @@ Return strict JSON with this exact schema:
               { text: prompt },
               { inline_data: { mime_type: 'image/jpeg', data: base64Image } }
             ]
-          }]);
+          }], null, (statusMsg) => {
+            const el = $('scan-status');
+            if (el) el.textContent = statusMsg;
+          });
 
           const detected = parsed.items || [];
           $('scan-status').classList.add('hidden');
@@ -1602,7 +1618,7 @@ Return strict JSON with this exact schema:
                 ['like', '👍 Like'],
                 ['meh', '😐 Meh'],
                 ['dislike', '👎 Nope']
-              ].map(([val, lbl], i) => `
+              ].map(([val, lbl]) => `
                 <label class="cursor-pointer">
                   <input type="radio" name="rating" value="${val}" ${val === 'favorite' ? 'checked' : ''} class="peer sr-only" />
                   <div class="text-center py-2 rounded-xl bg-bar-bg border border-bar-border peer-checked:border-amber-500 peer-checked:bg-amber-500/20 text-bar-cream font-semibold">${lbl}</div>
@@ -1731,13 +1747,40 @@ Return strict JSON with this exact schema:
     }
 
     // =========================================================================
-    // 7. GEMINI API INTEGRATION
+    // 7. GEMINI API INTEGRATION (WITH RETRY, TIMEOUT & MODEL FALLBACK)
     // =========================================================================
-    async function callGeminiJSON(contents, systemInstruction = null) {
+    function extractJsonFromGeminiResponse(data) {
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const textParts = parts
+        .filter(p => !p.thought && typeof p.text === 'string')
+        .map(p => p.text);
+      const rawText = (textParts.length ? textParts.join('') : (parts[0]?.text || '')).trim();
+      if (!rawText) throw new Error('Empty response from Gemini');
+
+      const cleaned = rawText
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      try {
+        return JSON.parse(cleaned);
+      } catch {
+        const start = cleaned.indexOf('{');
+        const end = cleaned.lastIndexOf('}');
+        if (start !== -1 && end > start) {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        }
+        throw new Error('Malformed JSON returned by Gemini');
+      }
+    }
+
+    async function callGeminiJSON(contents, systemInstruction = null, onStatus = null) {
       const apiKey = (state.household?.geminiApiKey || '').trim();
       if (!apiKey) throw new Error('Missing Gemini API key in Household settings.');
-      const model = state.household?.geminiModel || 'gemini-3.8-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const primaryModel = state.household?.geminiModel || 'gemini-helium';
+      const models = [primaryModel, ...GEMINI_FALLBACK_MODELS]
+        .filter((m, i, arr) => m && arr.indexOf(m) === i);
 
       const body = {
         contents,
@@ -1750,19 +1793,85 @@ Return strict JSON with this exact schema:
         body.system_instruction = { parts: [{ text: systemInstruction }] };
       }
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
+      const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+      const MAX_RETRIES_PER_MODEL = 2;
+      const REQUEST_TIMEOUT_MS = 25000;
+      let lastError = null;
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || `HTTP ${res.status}`);
+      for (let mIdx = 0; mIdx < models.length; mIdx++) {
+        const model = models[mIdx];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        if (mIdx > 0 && onStatus) {
+          onStatus(`Primary model busy — trying backup (${model})…`);
+        }
+
+        for (let attempt = 0; attempt <= MAX_RETRIES_PER_MODEL; attempt++) {
+          if (attempt > 0 && onStatus) {
+            onStatus(`${model} busy — retrying (${attempt}/${MAX_RETRIES_PER_MODEL})…`);
+          }
+
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+
+            const rawBody = await res.text().catch(() => '');
+            let data = null;
+            try { data = rawBody ? JSON.parse(rawBody) : null; } catch {}
+
+            if (res.ok && data) {
+              return extractJsonFromGeminiResponse(data);
+            }
+
+            const apiMsg = data?.error?.message || rawBody.slice(0, 140) || `HTTP ${res.status}`;
+            const err = new Error(`HTTP ${res.status} (${model}): ${apiMsg}`);
+            lastError = err;
+
+            // Invalid or unauthorized API key — stop immediately
+            if (res.status === 401 || res.status === 403) {
+              throw err;
+            }
+
+            // Model not found / unsupported — jump straight to next backup model
+            if (res.status === 404 || (res.status === 400 && /model|not found|not supported/i.test(apiMsg))) {
+              break;
+            }
+
+            // Other 400 client errors (e.g. invalid API key format) — stop immediately
+            if (!RETRYABLE_STATUSES.has(res.status)) {
+              throw err;
+            }
+          } catch (err) {
+            clearTimeout(timeoutId);
+            if (err.name === 'AbortError') {
+              lastError = new Error(`Request timed out on ${model}`);
+            } else {
+              lastError = err;
+            }
+
+            // Re-throw fatal auth/client errors immediately
+            if (/^HTTP (400|401|403)\b/.test(err.message || '')) {
+              throw err;
+            }
+          }
+
+          // Exponential backoff with random jitter: ~1s, then ~2s
+          if (attempt < MAX_RETRIES_PER_MODEL) {
+            const delayMs = (1000 * Math.pow(2, attempt)) + Math.floor(Math.random() * 400);
+            await new Promise(resolve => setTimeout(resolve, delayMs));
+          }
+        }
       }
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-      return JSON.parse(cleaned);
+
+      throw lastError || new Error('All Gemini models failed to respond.');
     }
 
     async function sendAiPrompt(userText) {
@@ -1780,6 +1889,7 @@ Return strict JSON with this exact schema:
         meta: `For: ${targetLabel} • ${allowMissing ? 'Store Run Mode ON' : 'In-Stock Only'}`
       });
       state.aiBusy = true;
+      state.aiStatusText = 'Shaking up ideas with Gemini…';
       $('ai-send-btn').disabled = true;
       renderAiChat();
 
@@ -1792,8 +1902,8 @@ Return strict JSON with this exact schema:
 
         const recentLogs = state.drinkLogs
           .filter(l => targetId === 'both' || l.userId === targetId)
-          .slice(0, 15)
-          .map(l => `${getMemberName(l.userId)} tried "${l.drinkName}" (${l.rating})${l.notes ? ` — "${l.notes}"` : ''}${l.tweaks ? ` [tweak: ${l.tweaks}]` : ''}`);
+          .slice(0, 12)
+          .map(l => `${getMemberName(l.userId)} tried "${l.drinkName}" (${l.rating})${l.notes ? ` — "${l.notes.slice(0, 80)}"` : ''}${l.tweaks ? ` [tweak: ${l.tweaks.slice(0, 60)}]` : ''}`);
 
         const palateContext = targetMembers.map(m =>
           `- ${m.name}: Likes [${(m.likes || []).join(', ') || 'open'}]; Dislikes [${(m.dislikes || []).join(', ') || 'none'}]; Notes: ${m.palateNotes || 'none'}`
@@ -1809,7 +1919,7 @@ RECENT DRINK HISTORY & RATINGS:
 ${recentLogs.length ? recentLogs.join('\n') : 'No drinks logged yet.'}
 
 CURRENT IN-STOCK BAR INVENTORY:
-${inStock.map(i => `- ${i.name} (${i.category}, ${i.status}, ${i.storage}${i.bottleRole ? ', ' + i.bottleRole : ''}${i.notes ? ' — ' + i.notes : ''})`).join('\n')}
+${inStock.map(i => `- ${i.name} (${i.category}, ${i.status}, ${i.storage}${i.bottleRole ? ', ' + i.bottleRole : ''}${i.notes ? ' — ' + i.notes.slice(0, 80) : ''})`).join('\n')}
 
 EXPIRING SOON / PRIORITY TO USE:
 ${expiringSoon.length ? expiringSoon.map(i => `- ${i.name} (peak/expiry: ${i.expiryDate})`).join('\n') : 'None currently urgent.'}
@@ -1841,13 +1951,20 @@ Return STRICT JSON matching this schema:
 }
 Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answering a non-recipe question).`;
 
-        // Build multi-turn history
-        const contents = state.chatMessages.map(m => ({
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: m.role === 'user' ? m.text : JSON.stringify({ reply: m.reply, recipes: m.recipes || [] }) }]
-        }));
+        // Send only the last 8 valid messages (skip prior error messages)
+        const contents = state.chatMessages
+          .filter(m => !m.isError)
+          .slice(-8)
+          .map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.role === 'user' ? m.text : JSON.stringify({ reply: m.reply, recipes: m.recipes || [] }) }]
+          }));
 
-        const parsed = await callGeminiJSON(contents, systemInstruction);
+        const parsed = await callGeminiJSON(contents, systemInstruction, (statusMsg) => {
+          state.aiStatusText = statusMsg;
+          renderAiChat();
+        });
+
         state.chatMessages.push({
           role: 'model',
           reply: parsed.reply || 'Here are a few pours tailored to your bar:',
@@ -1857,11 +1974,13 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
         console.error(err);
         state.chatMessages.push({
           role: 'model',
+          isError: true,
           reply: `Couldn't reach Gemini (${err.message}). Double-check your Gemini API key and model in the Household tab.`,
           recipes: []
         });
       } finally {
         state.aiBusy = false;
+        state.aiStatusText = '';
         $('ai-send-btn').disabled = false;
         renderAiChat();
       }
@@ -2381,11 +2500,9 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
 
     // Global click delegation for dynamic cards & modals
     document.addEventListener('click', async (e) => {
-      // Jump to tab button
       const gotoBtn = e.target.closest('[data-goto-tab]');
       if (gotoBtn) { switchTab(gotoBtn.dataset.gotoTab); return; }
 
-      // Quick user switch
       const qsBtn = e.target.closest('[data-quick-switch]');
       if (qsBtn) {
         state.memberId = qsBtn.dataset.quickSwitch;
@@ -2396,7 +2513,6 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
         return;
       }
 
-      // Inventory actions
       const actBtn = e.target.closest('[data-action]');
       if (actBtn) {
         const id = actBtn.dataset.id;
@@ -2429,18 +2545,15 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
         return;
       }
 
-      // Restock actions
       const rsDel = e.target.closest('[data-restock-del]');
       if (rsDel) {
         await deleteDoc(doc(db, 'homebar_households', state.householdId, 'restock', rsDel.dataset.restockDel));
         return;
       }
 
-      // Recipe card click
       const recCard = e.target.closest('[data-open-recipe]');
       if (recCard) { openRecipeModal(recCard.dataset.openRecipe); return; }
 
-      // AI recipe card actions
       const aiSave = e.target.closest('[data-ai-save]');
       if (aiSave) {
         const [mIdx, rIdx] = aiSave.dataset.aiSave.split(':').map(Number);
@@ -2477,7 +2590,6 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
         return;
       }
 
-      // History delete
       const delLog = e.target.closest('[data-del-log]');
       if (delLog) {
         if (!confirm('Delete this drink log?')) return;
@@ -2485,7 +2597,6 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
         return;
       }
 
-      // Household member controls
       const actMem = e.target.closest('[data-activate-member]');
       if (actMem) {
         state.memberId = actMem.dataset.activateMember;
