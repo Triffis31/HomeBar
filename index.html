@@ -4995,7 +4995,10 @@ Return STRICT JSON:
                     <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border cursor-pointer">
                       <div class="flex items-center gap-2 min-w-0">
                         <input type="checkbox" data-menu-wine="${esc(b.id)}" class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
-                        <span class="text-bar-cream font-medium truncate">🍷 ${esc(b.name)}</span>
+                        <div class="min-w-0">
+                          <p class="text-bar-cream font-medium truncate">🍷 ${esc(b.name)}</p>
+                          ${b.notes ? `<p class="text-[10px] text-bar-muted truncate">${esc(b.notes)}</p>` : ''}
+                        </div>
                       </div>
                       ${badge}
                     </label>`;
@@ -5057,7 +5060,7 @@ Return STRICT JSON:
                 </div>
               </div>
 
-              <div class="flex flex-wrap gap-4 pt-0.5">
+              <div class="flex flex-wrap gap-x-4 gap-y-2 pt-0.5">
                 <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
                   <input id="menu-opt-tagline" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
                   <span>Show descriptions</span>
@@ -5065,6 +5068,10 @@ Return STRICT JSON:
                 <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
                   <input id="menu-opt-ings" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
                   <span>Show key ingredients</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
+                  <input id="menu-opt-wine-notes" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
+                  <span>Show wine notes</span>
                 </label>
               </div>
             </div>
@@ -5242,6 +5249,7 @@ Return STRICT JSON:
         const selectedNeats = neatBottles.filter(b => selectedNeatIds.has(b.id));
         const showTag = $('menu-opt-tagline')?.checked;
         const showIngs = $('menu-opt-ings')?.checked;
+        const showWineNotes = $('menu-opt-wine-notes')?.checked ?? true;
         const title = ($('menu-title-input')?.value || "Tonight's Cocktail Menu").trim();
         const subtitle = ($('menu-sub-input')?.value || '').trim();
 
@@ -5286,10 +5294,24 @@ Return STRICT JSON:
           totalH += listLayouts.reduce((s, it) => s + it.h, 0);
         }
 
+        // Pre-measure Wines (with optional wrapped tasting notes) & Neat Pours
+        const wineLayouts = selectedWines.map(b => {
+          const cleanNote = String(b.notes || '').trim();
+          ctx.font = 'italic 22px Georgia, serif';
+          const noteLines = (showWineNotes && cleanNote) ? wrapCanvasLines(ctx, cleanNote, contentW - 60) : [];
+          const h = noteLines.length ? (30 + noteLines.length * 28 + 22) : 44;
+          return { b, noteLines, h };
+        });
+        const neatLayouts = selectedNeats.map(b => ({ b, noteLines: [], h: 44 }));
+
         if (!drinks.length && !selectedWines.length && !selectedNeats.length) totalH += 140;
-        if (selectedWines.length) totalH += 116 + selectedWines.length * 44;
-        if (selectedNeats.length) totalH += 116 + selectedNeats.length * 44;
-        totalH = Math.max(totalH + 90, 680);
+        if (wineLayouts.length) {
+          totalH += (drinks.length ? 54 : 0) + 44 + wineLayouts.reduce((s, it) => s + it.h, 0);
+        }
+        if (neatLayouts.length) {
+          totalH += ((drinks.length || wineLayouts.length) ? 54 : 0) + 44 + neatLayouts.reduce((s, it) => s + it.h, 0);
+        }
+        totalH = Math.max(totalH + 100, 680);
 
         canvas.width = W;
         canvas.height = totalH;
@@ -5385,8 +5407,8 @@ Return STRICT JSON:
           listLayouts.forEach(drawDrink);
         }
 
-        const drawBottleSection = (heading, items, drawTopRule) => {
-          if (!items.length) return;
+        const drawBottleSection = (heading, layouts, drawTopRule) => {
+          if (!layouts.length) return;
           if (drawTopRule) {
             y += 8;
             ctx.strokeStyle = p.border;
@@ -5406,19 +5428,32 @@ Return STRICT JSON:
           ctx.fillText(heading, W / 2, y);
           y += 44;
 
-          items.forEach(b => {
+          layouts.forEach(({ b, noteLines }) => {
+            ctx.textAlign = 'center';
             ctx.fillStyle = p.title;
-            ctx.font = '600 26px Georgia, serif';
+            ctx.font = noteLines.length ? '700 28px Georgia, "Times New Roman", serif' : '600 26px Georgia, serif';
             ctx.fillText(b.name, W / 2, y, contentW);
-            y += 44;
+
+            if (noteLines.length) {
+              y += 30;
+              ctx.fillStyle = p.text;
+              ctx.font = 'italic 22px Georgia, serif';
+              noteLines.forEach(line => {
+                ctx.fillText(line, W / 2, y, contentW - 40);
+                y += 28;
+              });
+              y += 22;
+            } else {
+              y += 44;
+            }
           });
         };
 
-        // Separate Wines section
-        drawBottleSection('W I N E S', selectedWines, drinks.length > 0);
+        // Separate Wines section (with tasting notes)
+        drawBottleSection('W I N E S', wineLayouts, drinks.length > 0);
 
         // Separate Neat Pours section
-        drawBottleSection('N E A T   P O U R S', selectedNeats, drinks.length > 0 || selectedWines.length > 0);
+        drawBottleSection('N E A T   P O U R S', neatLayouts, drinks.length > 0 || wineLayouts.length > 0);
 
         // Footer watermark
         ctx.textAlign = 'center';
@@ -5439,6 +5474,7 @@ Return STRICT JSON:
       $('menu-sub-input').addEventListener('input', renderMenuCanvas);
       $('menu-opt-tagline').addEventListener('change', renderMenuCanvas);
       $('menu-opt-ings').addEventListener('change', renderMenuCanvas);
+      $('menu-opt-wine-notes').addEventListener('change', renderMenuCanvas);
 
       document.querySelectorAll('.menu-theme-btn').forEach(btn => {
         btn.addEventListener('click', () => {
