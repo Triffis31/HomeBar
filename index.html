@@ -1,5 +1,4 @@
-index.html
-100%
+
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -69,7 +68,7 @@ index.html
     <p class="text-sm font-semibold text-bar-muted animate-pulse">Opening the bar…</p>
   </div>
 
-  <!-- AUTH SCREEN (LOGIN / CREATE ACCOUNT) -->
+  <!-- AUTH SCREEN (PASSWORDLESS EMAIL LINK SIGN-IN) -->
   <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-bar-card border border-bar-border rounded-2xl p-6 shadow-2xl space-y-6">
       <div class="text-center space-y-2">
@@ -78,65 +77,66 @@ index.html
           <span class="hidden text-3xl">🥃</span>
         </div>
         <h1 class="text-2xl font-bold tracking-tight text-bar-cream">Home Bar</h1>
-        <p id="auth-subtitle" class="text-sm text-bar-muted">Sign in to access your bar inventory, recipes, grocery list, and AI bartender.</p>
-      </div>
-
-      <!-- Mode Tabs -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-bar-bg border border-bar-border">
-        <button type="button" id="auth-tab-login" class="py-2 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">Sign In</button>
-        <button type="button" id="auth-tab-signup" class="py-2 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">Create Account</button>
+        <p id="auth-subtitle" class="text-sm text-bar-muted">Enter your email for a one-tap sign-in link — no password required.</p>
       </div>
 
       <div id="auth-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200"></div>
 
-      <!-- Login Form -->
-      <form id="login-form" class="space-y-4">
+      <!-- Step 1: Request Magic Sign-In Link -->
+      <form id="email-link-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Email</label>
-          <input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com"
+          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Email Address</label>
+          <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"
             class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
         </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted">Password</label>
-            <button type="button" id="btn-forgot-pw" class="text-[11px] text-amber-400 hover:underline">Forgot password?</button>
-          </div>
-          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
-        </div>
-        <button type="submit" id="login-submit"
+        <button type="submit" id="email-link-submit"
           class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition active:scale-[0.99]">
-          Sign In
+          ✉️ Send Sign-In Link
         </button>
-        <p class="text-center text-xs text-bar-muted">
-          First time here? <button type="button" id="btn-goto-signup" class="text-amber-400 font-semibold hover:underline">Create an account</button>
+        <p class="text-center text-xs text-bar-muted leading-relaxed">
+          Works for both new and existing accounts. First-time users will be guided through setting up their household bar.
         </p>
       </form>
 
-      <!-- Signup Form -->
-      <form id="signup-form" class="hidden space-y-4">
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Email</label>
-          <input id="signup-email" type="email" autocomplete="email" required placeholder="you@example.com"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
+      <!-- Step 2: Check Your Inbox Confirmation -->
+      <div id="email-link-sent" class="hidden space-y-4 text-center">
+        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+          <div class="text-3xl">📬</div>
+          <h2 class="text-base font-bold text-emerald-300">Check Your Inbox</h2>
+          <p class="text-xs text-bar-cream leading-relaxed">
+            We sent a passwordless sign-in link to <strong id="sent-email-display" class="text-amber-300"></strong>.
+          </p>
+          <p class="text-[11px] text-bar-muted">
+            Tap the link in that email to open Home Bar. If you don't see it within a minute, check your spam or promotions folder.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btn-resend-link" class="flex-1 py-2.5 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/40 text-xs font-semibold text-bar-cream transition">
+            Resend Link
+          </button>
+          <button type="button" id="btn-change-email" class="flex-1 py-2.5 rounded-xl bg-bar-bg border border-bar-border hover:border-amber-500/40 text-xs font-semibold text-bar-muted hover:text-bar-cream transition">
+            Different Email
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Cross-Device / Different Browser Confirmation -->
+      <form id="email-link-confirm-form" class="hidden space-y-4">
+        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+          You opened your sign-in link in a different browser or device. Re-enter your email address below to confirm and finish signing in.
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">New Password</label>
-          <input id="signup-password" type="password" autocomplete="new-password" minlength="6" required placeholder="At least 6 characters"
+          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Confirm Your Email</label>
+          <input id="confirm-link-email" type="email" autocomplete="email" required placeholder="you@example.com"
             class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
         </div>
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Confirm Password</label>
-          <input id="signup-confirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Re-enter password"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500" />
-        </div>
-        <button type="submit" id="signup-submit"
+        <button type="submit" id="confirm-link-submit"
           class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition active:scale-[0.99]">
-          Create Account
+          Complete Sign-In
         </button>
-        <p class="text-center text-xs text-bar-muted">
-          Already have an account? <button type="button" id="btn-goto-login" class="text-amber-400 font-semibold hover:underline">Sign in</button>
-        </p>
+        <button type="button" id="btn-cancel-confirm" class="w-full py-2 text-xs text-bar-muted hover:text-bar-cream underline">
+          Cancel & request a new link
+        </button>
       </form>
     </div>
   </div>
@@ -592,8 +592,8 @@ index.html
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import {
-      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-      onAuthStateChanged, signOut, sendPasswordResetEmail
+      getAuth, sendSignInLinkToEmail, isSignInWithEmailLink,
+      signInWithEmailLink, onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
@@ -1166,40 +1166,58 @@ index.html
     }
 
     // =========================================================================
-    // 4. AUTHENTICATION, USERS TABLE & ONBOARDING INTAKE
+    // 4. PASSWORDLESS EMAIL-LINK AUTH, USERS TABLE & ONBOARDING INTAKE
     // =========================================================================
-    function setAuthMode(mode) {
-      const isLogin = mode === 'login';
-      $('login-form').classList.toggle('hidden', !isLogin);
-      $('signup-form').classList.toggle('hidden', isLogin);
+    const EMAIL_LINK_STORAGE_KEY = 'hb_emailForSignIn';
+    let authFlowBusy = false;
+    let lastRequestedEmail = '';
+
+    function getActionCodeSettings() {
+      return {
+        url: window.location.origin + window.location.pathname,
+        handleCodeInApp: true
+      };
+    }
+
+    function setAuthView(view) {
+      $('email-link-form').classList.toggle('hidden', view !== 'request');
+      $('email-link-sent').classList.toggle('hidden', view !== 'sent');
+      $('email-link-confirm-form').classList.toggle('hidden', view !== 'confirm');
       $('auth-error').classList.add('hidden');
 
-      $('auth-tab-login').className = isLogin
-        ? 'py-2 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
-        : 'py-2 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
-      $('auth-tab-signup').className = !isLogin
-        ? 'py-2 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
-        : 'py-2 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
-
-      $('auth-subtitle').textContent = isLogin
-        ? 'Sign in to access your bar inventory, recipes, grocery list, and AI bartender.'
-        : 'Create your account to set up your own household bar or join one.';
+      if (view === 'request') {
+        $('auth-subtitle').textContent = 'Enter your email for a one-tap sign-in link — no password required.';
+      } else if (view === 'sent') {
+        $('auth-subtitle').textContent = 'Your magic sign-in link is on the way.';
+      } else if (view === 'confirm') {
+        $('auth-subtitle').textContent = 'One quick step to finish signing in.';
+      }
     }
 
     function showAuthError(err) {
       const code = err?.code || '';
       const friendly = {
-        'auth/invalid-credential': 'Incorrect email or password. Please try again.',
-        'auth/user-not-found': 'No account found with that email. Try creating an account.',
-        'auth/wrong-password': 'Incorrect password.',
-        'auth/email-already-in-use': 'An account with this email already exists. Try signing in instead.',
-        'auth/weak-password': 'Password must be at least 6 characters.',
         'auth/invalid-email': 'Please enter a valid email address.',
-        'auth/operation-not-allowed': 'Email/Password login is not enabled yet in Firebase Authentication.'
-      }[code] || err?.message || 'Authentication failed.';
+        'auth/invalid-action-code': 'That sign-in link has expired or was already used. Enter your email below for a fresh link.',
+        'auth/expired-action-code': 'That sign-in link has expired. Enter your email below for a fresh link.',
+        'auth/unauthorized-continue-uri': 'This domain is not authorized yet in Firebase. Add your GitHub Pages domain under Authentication → Settings → Authorized domains.',
+        'auth/operation-not-allowed': 'Email Link (passwordless) sign-in is not enabled yet in Firebase Authentication.',
+        'auth/quota-exceeded': 'Daily email link limit reached. Please try again later.'
+      }[code] || err?.message || 'Sign-in failed. Please try again.';
 
       $('auth-error').textContent = friendly;
       $('auth-error').classList.remove('hidden');
+    }
+
+    async function requestEmailSignInLink(email) {
+      const cleanEmail = String(email || '').trim();
+      if (!cleanEmail) return;
+      $('auth-error').classList.add('hidden');
+      await sendSignInLinkToEmail(auth, cleanEmail, getActionCodeSettings());
+      window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, cleanEmail);
+      lastRequestedEmail = cleanEmail;
+      $('sent-email-display').textContent = cleanEmail;
+      setAuthView('sent');
     }
 
     function renderIntakeStaples() {
@@ -1258,6 +1276,7 @@ index.html
         state.userProfile = null;
         state.householdId = '';
         state.household = null;
+        setAuthView('request');
         showScreen('auth-screen');
         return;
       }
@@ -2743,60 +2762,78 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
     // 8. EVENT LISTENERS & DELEGATION
     // =========================================================================
 
-    // Auth Tabs & Forms
-    $('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
-    $('auth-tab-signup').addEventListener('click', () => setAuthMode('signup'));
-    $('btn-goto-signup').addEventListener('click', () => setAuthMode('signup'));
-    $('btn-goto-login').addEventListener('click', () => setAuthMode('login'));
-
-    $('login-form').addEventListener('submit', async (e) => {
+    // Passwordless Email-Link Auth Forms
+    $('email-link-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      $('auth-error').classList.add('hidden');
-      $('login-submit').disabled = true;
-      $('login-submit').textContent = 'Signing in…';
+      const btn = $('email-link-submit');
+      btn.disabled = true;
+      btn.textContent = 'Sending link…';
       try {
-        await signInWithEmailAndPassword(auth, $('login-email').value.trim(), $('login-password').value);
+        await requestEmailSignInLink($('auth-email').value);
       } catch (err) {
+        console.error(err);
         showAuthError(err);
       } finally {
-        $('login-submit').disabled = false;
-        $('login-submit').textContent = 'Sign In';
+        btn.disabled = false;
+        btn.textContent = '✉️ Send Sign-In Link';
       }
     });
 
-    $('signup-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      $('auth-error').classList.add('hidden');
-      const pw = $('signup-password').value;
-      const confirmPw = $('signup-confirm').value;
-      if (pw !== confirmPw) {
-        showAuthError({ message: 'Passwords do not match.' });
-        return;
-      }
-      $('signup-submit').disabled = true;
-      $('signup-submit').textContent = 'Creating account…';
-      try {
-        await createUserWithEmailAndPassword(auth, $('signup-email').value.trim(), pw);
-      } catch (err) {
-        showAuthError(err);
-      } finally {
-        $('signup-submit').disabled = false;
-        $('signup-submit').textContent = 'Create Account';
-      }
-    });
-
-    $('btn-forgot-pw').addEventListener('click', async () => {
-      const email = $('login-email').value.trim();
+    $('btn-resend-link').addEventListener('click', async () => {
+      const email = lastRequestedEmail || window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || $('auth-email').value;
       if (!email) {
-        showAuthError({ message: 'Enter your email address above first, then tap Forgot password.' });
+        setAuthView('request');
         return;
       }
+      const btn = $('btn-resend-link');
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
       try {
-        await sendPasswordResetEmail(auth, email);
-        showToast(`Password reset email sent to ${email}`);
+        await requestEmailSignInLink(email);
+        showToast('Fresh sign-in link sent!');
       } catch (err) {
+        console.error(err);
         showAuthError(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Resend Link';
       }
+    });
+
+    $('btn-change-email').addEventListener('click', () => {
+      setAuthView('request');
+      $('auth-email').focus();
+    });
+
+    $('email-link-confirm-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('confirm-link-submit');
+      btn.disabled = true;
+      btn.textContent = 'Verifying…';
+      $('auth-error').classList.add('hidden');
+      try {
+        const email = $('confirm-link-email').value.trim();
+        const cred = await signInWithEmailLink(auth, email, window.location.href);
+        window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        authFlowBusy = false;
+        await loadUserAndRoute(cred.user);
+      } catch (err) {
+        console.error(err);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        authFlowBusy = false;
+        setAuthView('request');
+        showAuthError(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Complete Sign-In';
+      }
+    });
+
+    $('btn-cancel-confirm').addEventListener('click', () => {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      authFlowBusy = false;
+      setAuthView('request');
     });
 
     // Intake Form Events
@@ -3295,12 +3332,44 @@ Include 1 to 3 recipes whenever appropriate (or empty array [] if purely answeri
     });
 
     // =========================================================================
-    // 9. BOOTSTRAP AUTH LISTENER
+    // 9. BOOTSTRAP PASSWORDLESS LINK CHECK & AUTH LISTENER
     // =========================================================================
     onAuthStateChanged(auth, (user) => {
+      if (authFlowBusy) return;
       loadUserAndRoute(user);
     });
+
+    async function completeEmailLinkIfPresent() {
+      if (!isSignInWithEmailLink(auth, window.location.href)) return;
+
+      authFlowBusy = true;
+      showScreen('loading-screen');
+
+      const savedEmail = window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY);
+      if (savedEmail) {
+        try {
+          const cred = await signInWithEmailLink(auth, savedEmail, window.location.href);
+          window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+          window.history.replaceState({}, document.title, window.location.pathname);
+          authFlowBusy = false;
+          await loadUserAndRoute(cred.user);
+        } catch (err) {
+          console.error(err);
+          window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+          window.history.replaceState({}, document.title, window.location.pathname);
+          authFlowBusy = false;
+          setAuthView('request');
+          showScreen('auth-screen');
+          showAuthError(err);
+        }
+      } else {
+        // User opened email link on a different browser/device — ask them to confirm email
+        setAuthView('confirm');
+        showScreen('auth-screen');
+      }
+    }
+
+    completeEmailLinkIfPresent();
   </script>
 </body>
 </html>
-Displaying index.html.
