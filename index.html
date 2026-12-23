@@ -10,6 +10,19 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('hb_theme');
+        var theme = saved === 'light' ? 'light' : 'dark';
+        var html = document.documentElement;
+        html.classList.remove('dark', 'light');
+        html.classList.add(theme);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f7f4ef' : '#0f0d0b');
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -18,14 +31,14 @@
         extend: {
           colors: {
             bar: {
-              bg: '#0f0d0b',
-              card: '#1a1613',
-              elevated: '#241f1a',
-              border: '#322a23',
+              bg: 'rgb(var(--bar-bg) / <alpha-value>)',
+              card: 'rgb(var(--bar-card) / <alpha-value>)',
+              elevated: 'rgb(var(--bar-elevated) / <alpha-value>)',
+              border: 'rgb(var(--bar-border) / <alpha-value>)',
               amber: '#f59e0b',
               gold: '#d97706',
-              cream: '#f5f0e8',
-              muted: '#a39585'
+              cream: 'rgb(var(--bar-cream) / <alpha-value>)',
+              muted: 'rgb(var(--bar-muted) / <alpha-value>)'
             }
           }
         }
@@ -33,13 +46,66 @@
     };
   </script>
   <style>
+    :root, html.dark {
+      --bar-bg: 15 13 11;
+      --bar-card: 26 22 19;
+      --bar-elevated: 36 31 26;
+      --bar-border: 50 42 35;
+      --bar-cream: 245 240 232;
+      --bar-muted: 163 149 133;
+      color-scheme: dark;
+    }
+    html.light {
+      --bar-bg: 247 244 239;
+      --bar-card: 255 255 255;
+      --bar-elevated: 240 235 227;
+      --bar-border: 218 209 197;
+      --bar-cream: 28 25 23;
+      --bar-muted: 108 98 88;
+      color-scheme: light;
+    }
     body {
-      background-color: #0f0d0b;
-      color: #f5f0e8;
+      background-color: rgb(var(--bar-bg));
+      color: rgb(var(--bar-cream));
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
       padding-bottom: calc(5.8rem + env(safe-area-inset-bottom));
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
+    /* High-contrast accent overrides for Light Mode */
+    html.light .bg-amber-500.text-bar-bg,
+    html.light .bg-emerald-500.text-bar-bg { color: #1c1917; }
+    html.light .text-amber-400,
+    html.light .text-amber-300,
+    html.light .text-amber-200 { color: #b45309; }
+    html.light .text-amber-400\/90,
+    html.light .text-amber-300\/90,
+    html.light .text-amber-200\/85,
+    html.light .text-amber-200\/80 { color: #b45309; }
+    html.light .text-emerald-400,
+    html.light .text-emerald-300,
+    html.light .text-emerald-200,
+    html.light .text-emerald-300\/90 { color: #047857; }
+    html.light .text-rose-400,
+    html.light .text-rose-300,
+    html.light .text-rose-200,
+    html.light .text-rose-300\/90 { color: #be123c; }
+    html.light .text-fuchsia-300,
+    html.light .text-fuchsia-200 { color: #a21caf; }
+    html.light .text-sky-300 { color: #0369a1; }
+    html.light .text-teal-300 { color: #0f766e; }
+    html.light .text-lime-300 { color: #4d7c0f; }
+    html.light .text-orange-300 { color: #c2410c; }
+    html.light .text-purple-300 { color: #7e22ce; }
+    html.light .text-yellow-300 { color: #a16207; }
+    html.light .text-cyan-300 { color: #0e7490; }
+    html.light .text-slate-200,
+    html.light .text-zinc-300 { color: #475569; }
+    html.light .bg-zinc-700\/40 { background-color: rgb(226 232 240 / 0.8); }
+    html.light .border-zinc-600 { border-color: rgb(148 163 184); }
+    html.light .hover\:text-rose-300:hover { color: #be123c; }
+    html.light .hover\:text-amber-300:hover { color: #b45309; }
+
     .safe-bottom {
       padding-bottom: env(safe-area-inset-bottom);
     }
@@ -509,6 +575,18 @@
           </div>
         </div>
 
+        <!-- Appearance (Light / Dark Mode) -->
+        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-bar-cream">Appearance</h3>
+            <p class="text-xs text-bar-muted">Switch between dark speakeasy mode and light mode on this device.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border shrink-0">
+            <button type="button" data-theme-choice="dark" class="theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">🌙 Dark</button>
+            <button type="button" data-theme-choice="light" class="theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">☀️ Light</button>
+          </div>
+        </div>
+
         <!-- INVITES: SEPARATE "INVITE TO HOUSEHOLD" AND "INVITE TO APP" -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Invite to THIS Household (Auto-Join) -->
@@ -943,6 +1021,51 @@
       });
     }
 
+    const THEME_STORAGE_KEY = 'hb_theme';
+    function getCurrentTheme() {
+      return document.documentElement.classList.contains('light') ? 'light' : 'dark';
+    }
+
+    function applyTheme(theme, persist = true) {
+      const next = theme === 'light' ? 'light' : 'dark';
+      const html = document.documentElement;
+      html.classList.remove('dark', 'light');
+      html.classList.add(next);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', next === 'light' ? '#f7f4ef' : '#0f0d0b');
+      if (persist) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
+      }
+      renderThemeButtons();
+    }
+
+    function renderThemeButtons() {
+      const current = getCurrentTheme();
+      document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+        const active = btn.dataset.themeChoice === current;
+        btn.className = active
+          ? 'theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
+          : 'theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
+      });
+    }
+
+    function isWineItem(item) {
+      if (!item) return false;
+      if (String(item.category || '').toLowerCase() === 'wine') return true;
+      const text = `${item.name || ''} ${item.notes || ''}`.toLowerCase();
+      return /\b(wine|prosecco|champagne|cava|pinot|cabernet|merlot|chardonnay|sauvignon|riesling|malbec|syrah|shiraz|zinfandel|ros[eé]|sancerre|chianti|rioja|bordeaux|burgundy|sangiovese|tempranillo|barolo|nebbiolo|moscato|albari[nñ]o|chablis)\b/.test(text);
+    }
+
+    function openLogPourForInventoryItem(item) {
+      if (!item) return;
+      const wine = isWineItem(item);
+      openLogPourModal({
+        drinkType: wine ? 'wine' : 'drink',
+        drinkName: item.name || '',
+        bottlesUsed: wine ? (item.brand || '') : (item.name || '')
+      });
+    }
+
     // Collect household members + guests from drink logs + saved taste profiles
     function getKnownPeople() {
       const members = [];
@@ -1007,16 +1130,46 @@
         return { matched: true, shelfLifeDays: 14, needsFridgeAfterOpen: true, storage: 'fridge', clockStart: 'opened', hint: 'Fresh cider/juice (~14d once opened in fridge)' };
       }
 
-      // 2. Wine — clock starts at OPENED
-      if (c === 'wine' || /\b(prosecco|champagne|cava|sparkling wine|pinot|cabernet|merlot|chardonnay|sauvignon|riesling|malbec|syrah|zinfandel|ros[eé]|sancerre|chianti|red wine|white wine)\b/.test(n)) {
-        const isSparkling = /\b(prosecco|champagne|cava|sparkling)\b/.test(n);
+      // 2. Wine — clock starts at OPENED (Red wine stays on shelf — no fridge needed!)
+      if (/\b(prosecco|champagne|cava|sparkling wine|sparkling|cr[eé]mant|brut|asti|lambrusco)\b/.test(n)) {
         return {
           matched: true,
-          shelfLifeDays: isSparkling ? 3 : 5,
+          shelfLifeDays: 3,
           needsFridgeAfterOpen: true,
           storage: 'fridge',
           clockStart: 'opened',
-          hint: isSparkling ? 'Sparkling wine (~3d stoppered in fridge)' : 'Opened wine (~5d recorked in fridge)'
+          hint: 'Sparkling wine (~3d stoppered in fridge)'
+        };
+      }
+      if (/\b(white zinfandel|white wine|ros[eé]|chardonnay|sauvignon blanc|pinot grigio|pinot gris|riesling|sancerre|albari[nñ]o|gr[uü]ner|viognier|gew[uü]rztraminer|chenin|semillon|moscato|muscadet|chablis|vermentino|verdejo|torrontes|vouvray|soave|gavi|trebbiano|blanc)\b/.test(n)) {
+        return {
+          matched: true,
+          shelfLifeDays: 5,
+          needsFridgeAfterOpen: true,
+          storage: 'fridge',
+          clockStart: 'opened',
+          hint: 'Opened white/rosé wine (~5d recorked in fridge)'
+        };
+      }
+      if (/\b(red wine|red blend|cabernet|cab franc|merlot|pinot noir|malbec|syrah|shiraz|zinfandel|chianti|sangiovese|tempranillo|rioja|grenache|garnacha|nebbiolo|barolo|barbaresco|barbera|bordeaux|c[oô]tes du rh[oô]ne|beaujolais|gamay|petite sirah|carmen[eè]re|montepulciano|primitivo|amarone|valpolicella|brunello|nero d'avola|burgundy|bourgogne|pinotage|mourv[eè]dre|petit verdot|super tuscan|toscana)\b/.test(n)) {
+        return {
+          matched: true,
+          isRedWine: true,
+          shelfLifeDays: 5,
+          needsFridgeAfterOpen: false,
+          storage: 'shelf',
+          clockStart: 'opened',
+          hint: 'Opened red wine (~3–5d recorked on shelf/counter — no fridge needed)'
+        };
+      }
+      if (c === 'wine' || /\b(wine|pinot)\b/.test(n)) {
+        return {
+          matched: true,
+          shelfLifeDays: 5,
+          needsFridgeAfterOpen: true,
+          storage: 'fridge',
+          clockStart: 'opened',
+          hint: 'Opened white/rosé wine (~5d in fridge; uncheck fridge for red wine)'
         };
       }
 
@@ -1801,10 +1954,12 @@
             const ref = doc(collection(db, 'homebar_households', hid, 'inventory'));
             const shelfLifeDays = stItem.shelfLifeDays || 0;
             const clockStart = stItem.clockStart || (shelfLifeDays > 0 ? 'opened' : 'none');
+            const initStatus = 'unopened';
+            const initStorage = clockStart === 'purchase' ? (stItem.storage || 'fridge') : 'shelf';
             const expiryDate = calculateExpiryDateForBottle({
-              status: 'opened',
+              status: initStatus,
               purchaseDate: today,
-              openedDate: today,
+              openedDate: '',
               shelfLifeDays,
               clockStart
             });
@@ -1813,10 +1968,10 @@
               brand: '',
               category: stItem.category,
               bottleRole: stItem.bottleRole || 'workhorse',
-              status: 'opened',
-              storage: stItem.storage || 'shelf',
+              status: initStatus,
+              storage: initStorage,
               purchaseDate: today,
-              openedDate: today,
+              openedDate: '',
               expiryDate,
               shelfLifeDays,
               clockStart,
@@ -2191,14 +2346,15 @@
               </div>
               ${item.notes ? `<p class="text-[11px] text-bar-muted/90 line-clamp-2">${esc(item.notes)}</p>` : ''}
             </div>
-            <div class="px-3.5 py-2 bg-bar-bg/50 border-t border-bar-border flex items-center justify-between gap-2 text-[11px] text-bar-muted mt-auto">
+            <div class="px-3.5 py-2 bg-bar-bg/50 border-t border-bar-border flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] text-bar-muted mt-auto">
               <span class="truncate">
                 ${lifespan !== null ? `Lasted ${lifespan}d` :
                   item.openedDate ? `Opened ${formatShortDate(item.openedDate)}` :
                   item.purchaseDate ? `Bought ${formatShortDate(item.purchaseDate)} (${ownedDays}d)` :
                   item.needsFridgeAfterOpen ? '❄️ Fridge once opened' : 'Shelf-stable'}
               </span>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                ${item.status !== 'empty' ? `<button data-action="log-pour" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 font-semibold">${isWineItem(item) ? '🍷 Pour' : '🥃 Pour'}</button>` : ''}
                 ${item.status === 'unopened' ? `<button data-action="crack" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-semibold">Crack</button>` : ''}
                 ${item.status !== 'empty' ? `<button data-action="empty" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-bar-muted hover:text-rose-300 font-semibold">Empty</button>` : `<button data-action="restock-item" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-semibold">+ Grocery</button>`}
                 <button data-action="edit-inv" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-bar-cream font-semibold">Edit</button>
@@ -2766,6 +2922,7 @@
 
     // --- TAB 6: SETTINGS ---
     function renderSettingsTab() {
+      renderThemeButtons();
       if (!state.household) return;
       $('set-account-email').textContent = state.authUser?.email || '';
       $('set-display-name').value = state.userProfile?.displayName || '';
@@ -2847,9 +3004,9 @@
       const previewRows = items.map((item, idx) => {
         const est = estimateBottleShelfLifeLocal(item.name, item.category);
         const shelfDays = Number(item.shelfLifeDays || est.shelfLifeDays || 0);
-        const needsFridge = item.needsFridgeAfterOpen || est.needsFridgeAfterOpen;
+        const needsFridge = est.isRedWine ? false : !!(item.needsFridgeAfterOpen || est.needsFridgeAfterOpen);
         const expiryDate = shelfDays > 0 ? addDaysISO(dateUse, shelfDays) : (item.expiryDate || '');
-        return { item, idx, shelfDays, needsFridge, expiryDate };
+        return { item, idx, shelfDays, needsFridge, isRedWine: !!est.isRedWine, expiryDate };
       });
 
       openModal('🍾 Mark Sealed Bottle(s) as Opened?', `
@@ -2889,7 +3046,7 @@
             shelfLifeDays: r.shelfDays,
             expiryDate: r.expiryDate,
             needsFridgeAfterOpen: r.needsFridge,
-            storage: r.needsFridge ? 'fridge' : (r.item.storage || 'shelf'),
+            storage: r.needsFridge ? 'fridge' : (r.isRedWine ? 'shelf' : (r.item.storage || 'shelf')),
             updatedAt: new Date().toISOString()
           });
           count++;
@@ -2911,6 +3068,14 @@
       };
 
       openModal(existing ? `Edit: ${item.name}` : 'Add to Bar Inventory', `
+        ${existing && existing.status !== 'empty' ? `
+          <div class="pb-3 mb-1 border-b border-bar-border flex items-center justify-between gap-2">
+            <span class="text-xs text-bar-muted">Enjoying this bottle right now?</span>
+            <button type="button" id="btn-inv-log-pour" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-xs transition shrink-0">
+              ${isWineItem(existing) ? '🍷 Log a Glass' : '🥃 Log a Pour'}
+            </button>
+          </div>
+        ` : ''}
         <form id="inv-form" class="space-y-3 text-xs">
           <input type="hidden" name="id" value="${esc(item.id || '')}" />
           <div>
@@ -3073,6 +3238,7 @@
         btn.textContent = 'Estimating…';
         try {
           const prompt = `Estimate realistic home-bar shelf life and storage for "${name}" (category: ${$('f-inv-cat').value}).
+Important household storage rule: Red wine does NOT need to go in the fridge (set needsFridgeAfterOpen: false, storage: "shelf", shelfLifeDays: 5). White, rosé, and sparkling wines should be refrigerated once opened.
 Return STRICT JSON:
 {
   "shelfLifeDays": number (0 if shelf-stable spirit/bitters/dry spice; otherwise days at peak freshness),
@@ -3144,6 +3310,11 @@ Return STRICT JSON:
       });
 
       if (existing) {
+        if ($('btn-inv-log-pour')) {
+          $('btn-inv-log-pour').addEventListener('click', () => {
+            openLogPourForInventoryItem(existing);
+          });
+        }
         $('btn-del-inv').addEventListener('click', async () => {
           if (!confirm(`Delete ${existing.name}?`)) return;
           await deleteDoc(doc(db, 'homebar_households', state.householdId, 'inventory', existing.id));
@@ -3231,9 +3402,9 @@ Return strict JSON with this exact schema:
       "name": "Full product name",
       "category": "One of: ${CATEGORIES.join(' | ')}",
       "bottleRole": "workhorse | sipper | modifier | mixer | garnish",
-      "storage": "shelf | fridge | freezer",
-      "needsFridgeAfterOpen": true or false,
-      "shelfLifeDays": number (0 for shelf-stable spirits/bitters; e.g. 5 for wine, 30 for dry vermouth, 45 for sweet vermouth, 90 for Aperol, 21 for olives),
+      "storage": "shelf | fridge | freezer (red wine is always shelf; white/rosé/sparkling wine is fridge)",
+      "needsFridgeAfterOpen": true or false (false for red wine; true for white/rosé/sparkling wine, vermouth, Aperol, juices, olives),
+      "shelfLifeDays": number (0 for shelf-stable spirits/bitters; e.g. 5 for wine, 3 for sparkling wine, 30 for dry vermouth, 45 for sweet vermouth, 90 for Aperol, 21 for olives),
       "clockStart": "purchase" | "opened" | "none",
       "notes": "Short useful note (proof, varietal, style, flavor profile)"
     }
@@ -3268,8 +3439,8 @@ Return strict JSON with this exact schema:
                           ${CATEGORIES.map(c => `<option value="${esc(c)}" ${it.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                         </select>
                         <select data-scan-status="${idx}" class="px-2 py-1 rounded-lg bg-bar-card border border-bar-border text-bar-cream">
-                          <option value="unopened">Unopened</option>
-                          <option value="opened" selected>Opened</option>
+                          <option value="unopened" selected>Unopened</option>
+                          <option value="opened">Opened</option>
                         </select>
                       </div>
                       <input type="text" data-scan-notes="${idx}" value="${esc(it.notes || '')}" placeholder="Notes" class="w-full px-2 py-1 rounded-lg bg-bar-card border border-bar-border text-bar-muted" />
@@ -3296,10 +3467,14 @@ Return strict JSON with this exact schema:
               const localEst = estimateBottleShelfLifeLocal(name, category);
               const shelfLifeDays = Number(it.shelfLifeDays || localEst.shelfLifeDays || 0);
               const clockStart = it.clockStart || localEst.clockStart || (shelfLifeDays > 0 ? 'opened' : 'none');
-              const needsFridgeAfterOpen = !!(it.needsFridgeAfterOpen || localEst.needsFridgeAfterOpen);
+              const needsFridgeAfterOpen = localEst.isRedWine ? false : !!(it.needsFridgeAfterOpen || localEst.needsFridgeAfterOpen);
               const openedDate = status === 'opened' ? today : '';
               const expiryDate = calculateExpiryDateForBottle({ status, purchaseDate: today, openedDate, shelfLifeDays, clockStart });
-              const storage = (status === 'opened' && needsFridgeAfterOpen) ? 'fridge' : (it.storage || localEst.storage || 'shelf');
+              const storage = localEst.isRedWine
+                ? 'shelf'
+                : (status === 'opened' && needsFridgeAfterOpen)
+                  ? 'fridge'
+                  : (clockStart === 'purchase' ? (it.storage || localEst.storage || 'fridge') : 'shelf');
 
               const ref = doc(collection(db, 'homebar_households', state.householdId, 'inventory'));
               batch.set(ref, {
@@ -3941,6 +4116,9 @@ ${relevantLogs.length ? relevantLogs.join('\n') : 'No wines logged yet.'}
 WINES CURRENTLY IN HOUSEHOLD INVENTORY:
 ${wineInStock.length ? wineInStock.map(w => `- ${w.name} (${w.status}${w.notes ? ' — ' + w.notes.slice(0, 80) : ''})`).join('\n') : 'None logged.'}
 
+HOUSEHOLD STORAGE CONTEXT:
+Red wine is stored on the shelf/counter and does NOT need to go in the fridge (even after opening). White, rosé, and sparkling wines are kept chilled in the fridge.
+
 Recommend specific, widely available wine bottles, producers, or varietals they can actually find at a good grocery store or wine shop (include realistic price ranges like "$14–$18").
 Return STRICT JSON matching this schema:
 {
@@ -4486,7 +4664,15 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       renderHistoryTab();
     });
 
-    // Settings controls + Separate Household & App Invites
+    // Settings controls + Appearance + Separate Household & App Invites
+    document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyTheme(btn.dataset.themeChoice, true);
+        showToast(btn.dataset.themeChoice === 'light' ? 'Switched to Light Mode ☀️' : 'Switched to Dark Mode 🌙');
+      });
+    });
+    renderThemeButtons();
+
     $('btn-sign-out').addEventListener('click', () => signOut(auth));
     $('btn-switch-household').addEventListener('click', openSwitchHouseholdModal);
 
@@ -4646,11 +4832,13 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
 
         if (actBtn.dataset.action === 'edit-inv') {
           openInventoryModal(item);
+        } else if (actBtn.dataset.action === 'log-pour') {
+          openLogPourForInventoryItem(item);
         } else if (actBtn.dataset.action === 'crack') {
           const today = todayISO();
           const est = estimateBottleShelfLifeLocal(item.name, item.category);
           const shelfDays = Number(item.shelfLifeDays || est.shelfLifeDays || 0);
-          const needsFridge = !!(item.needsFridgeAfterOpen || est.needsFridgeAfterOpen);
+          const needsFridge = est.isRedWine ? false : !!(item.needsFridgeAfterOpen || est.needsFridgeAfterOpen);
           const expiryDate = shelfDays > 0 ? addDaysISO(today, shelfDays) : (item.expiryDate || '');
           await updateDoc(doc(db, 'homebar_households', state.householdId, 'inventory', id), {
             status: 'opened',
@@ -4658,7 +4846,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
             shelfLifeDays: shelfDays,
             expiryDate,
             needsFridgeAfterOpen: needsFridge,
-            storage: needsFridge ? 'fridge' : (item.storage || 'shelf')
+            storage: needsFridge ? 'fridge' : (est.isRedWine ? 'shelf' : (item.storage || 'shelf'))
           });
           showToast(needsFridge ? `Cracked ${item.name} — moved to Fridge! ❄️` : `Cracked ${item.name}!`);
         } else if (actBtn.dataset.action === 'empty') {
