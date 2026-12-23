@@ -1172,9 +1172,32 @@
 
     function isWineItem(item) {
       if (!item) return false;
-      if (String(item.category || '').toLowerCase() === 'wine') return true;
-      const text = `${item.name || ''} ${item.notes || ''}`.toLowerCase();
-      return /\b(wine|prosecco|champagne|cava|pinot|cabernet|merlot|chardonnay|sauvignon|riesling|malbec|syrah|shiraz|zinfandel|ros[eé]|sancerre|chianti|rioja|bordeaux|burgundy|sangiovese|tempranillo|barolo|nebbiolo|moscato|albari[nñ]o|chablis)\b/.test(text);
+      const cat = String(item.category || '').trim().toLowerCase();
+      if (cat === 'wine') return true;
+
+      // Never treat spirits, mixers, syrups, bitters, garnishes, or liqueurs as wine
+      if ([
+        'whiskey & bourbon', 'gin', 'vodka', 'tequila & agave', 'rum',
+        'liqueurs & amari', 'bitters', 'syrups & mixers', 'garnishes & pantry'
+      ].includes(cat)) {
+        return false;
+      }
+
+      // Only inspect the bottle name (not notes, which can mention "port wine barrels" etc.)
+      const name = String(item.name || '').toLowerCase();
+      if (/\b(syrup|grenadine|bitters|vermouth|aperol|campari|liqueur|bourbon|whiskey|whisky|rye|scotch|gin|vodka|tequila|rum|brandy|cognac|juice|soda|tonic|olive|cherr)/i.test(name)) {
+        return false;
+      }
+      if (/\brose's\b/i.test(name)) return false;
+
+      return /\b(wine|prosecco|champagne|cava|pinot noir|pinot grigio|pinot gris|cabernet|merlot|chardonnay|sauvignon blanc|riesling|malbec|syrah|shiraz|zinfandel|rosé|rose wine|sancerre|chianti|rioja|bordeaux|burgundy|bourgogne|sangiovese|tempranillo|barolo|nebbiolo|moscato|albari[nñ]o|chablis|c[oô]tes du rh[oô]ne|graves|ventoux)\b/i.test(name);
+    }
+
+    function isNeatSpiritItem(item) {
+      if (!item || item.status === 'empty' || isWineItem(item)) return false;
+      const cat = String(item.category || '').trim().toLowerCase();
+      if (['whiskey & bourbon', 'tequila & agave', 'rum', 'gin', 'vodka'].includes(cat)) return true;
+      return String(item.bottleRole || '').toLowerCase() === 'sipper';
     }
 
     function openLogPourForInventoryItem(item) {
@@ -4882,25 +4905,35 @@ Return STRICT JSON:
       const favIds = new Set(state.recipes.filter(r => r.favorite).map(r => r.id));
 
       // State inside modal
-      let activeMenuTab = 'details'; // 'details' | 'preview'
-      let menuTheme = 'speakeasy';   // 'speakeasy' | 'ivory' | 'emerald'
-      let menuLayout = 'list';       // 'list' | 'grouped'
+      let activeMenuTab = 'drinks'; // 'drinks' | 'preview'
+      let menuTheme = 'speakeasy';  // 'speakeasy' | 'ivory' | 'emerald'
+      let menuLayout = 'list';      // 'list' | 'grouped'
       const menuSpiritFilter = new Set(); // empty = All
+      let neatFilter = 'all';       // 'all' | 'whiskey' | 'sippers'
 
       // Pre-select up to 6 ready (or first 6) cocktails
       const selectedDrinkIds = new Set(
         (readyIds.size ? [...readyIds] : state.recipes.map(r => r.id)).slice(0, 6)
       );
-      const selectedBottleIds = new Set();
+      const selectedWineIds = new Set();
+      const selectedNeatIds = new Set();
 
-      // Wines & Neat Pours (sort opened/low wines first so they're easy to spot)
+      // Wines (strictly wine items, opened/low sorted to top)
       const statusSortRank = { opened: 0, low: 1, unopened: 2 };
       const wineBottles = state.inventory
         .filter(i => i.status !== 'empty' && isWineItem(i))
         .sort((a, b) => (statusSortRank[a.status || 'unopened'] ?? 2) - (statusSortRank[b.status || 'unopened'] ?? 2) || (a.name || '').localeCompare(b.name || ''));
+
+      // Neat Pours (ALL in-stock whiskeys & neat-pourable spirits — Sippers & Whiskeys sorted first)
+      const neatCatRank = { 'Whiskey & Bourbon': 0, 'Tequila & Agave': 1, 'Rum': 2, 'Gin': 3, 'Vodka': 4 };
+      const neatRoleRank = { sipper: 0, workhorse: 1, '': 2, modifier: 3 };
       const neatBottles = state.inventory
-        .filter(i => i.status !== 'empty' && !isWineItem(i) && i.bottleRole === 'sipper')
-        .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        .filter(isNeatSpiritItem)
+        .sort((a, b) =>
+          (neatCatRank[a.category] ?? 5) - (neatCatRank[b.category] ?? 5) ||
+          (neatRoleRank[a.bottleRole || ''] ?? 2) - (neatRoleRank[b.bottleRole || ''] ?? 2) ||
+          (a.name || '').localeCompare(b.name || '')
+        );
 
       // Build available liquor filter chips (keep standard order + any custom groups)
       const presentGroups = new Set(evaluated.map(x => x.spiritGroup));
@@ -4915,64 +4948,20 @@ Return STRICT JSON:
 
       openModal("📜 Tonight's Menu Creator", `
         <div class="space-y-4 text-xs">
-          <!-- Top Modal Sub-Tabs: Details | Preview & Share -->
+          <!-- Top Modal Sub-Tabs: 1. Select Drinks | 2. Format & Preview -->
           <div role="tablist" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border">
-            <button type="button" role="tab" data-menu-tab="details"
-              class="menu-tab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">📝 Menu Details</button>
+            <button type="button" role="tab" data-menu-tab="drinks"
+              class="menu-tab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">🍸 Select Drinks</button>
             <button type="button" role="tab" data-menu-tab="preview"
-              class="menu-tab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">🖼️ Preview (<span id="menu-tab-total-count">${selectedDrinkIds.size}</span>)</button>
+              class="menu-tab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">🖼️ Format & Preview (<span id="menu-tab-total-count">${selectedDrinkIds.size}</span>)</button>
           </div>
 
-          <!-- TAB 1: DETAILS -->
-          <div id="menu-pane-details" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Menu Title</label>
-                <input id="menu-title-input" type="text" value="Tonight's Cocktail Menu"
-                  class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
-              </div>
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Subtitle / Date</label>
-                <input id="menu-sub-input" type="text" value="${esc(defaultSubtitle)}"
-                  class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
-              </div>
-            </div>
-
-            <!-- Theme & Layout Controls -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Style</label>
-                <div class="grid grid-cols-3 gap-1">
-                  <button type="button" data-menu-theme="speakeasy" class="menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300">🌙 Dark</button>
-                  <button type="button" data-menu-theme="ivory" class="menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted">📜 Ivory</button>
-                  <button type="button" data-menu-theme="emerald" class="menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted">🌲 Pine</button>
-                </div>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Cocktail Layout</label>
-                <div role="radiogroup" class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-bar-bg border border-bar-border">
-                  <button type="button" data-menu-layout="list" class="menu-layout-btn py-1.5 px-2 rounded-md text-[11px] font-bold bg-amber-500 text-bar-bg transition">☰ List</button>
-                  <button type="button" data-menu-layout="grouped" class="menu-layout-btn py-1.5 px-2 rounded-md text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🗂️ Grouped</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Display Toggles -->
-            <div class="flex flex-wrap gap-4">
-              <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
-                <input id="menu-opt-tagline" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
-                <span>Show descriptions</span>
-              </label>
-              <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
-                <input id="menu-opt-ings" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
-                <span>Show key ingredients</span>
-              </label>
-            </div>
-
-            <!-- Cocktails Picker + Main Liquor Filter -->
-            <div class="space-y-2 pt-1 border-t border-bar-border">
+          <!-- TAB 1: SELECT DRINKS (Cocktails, Wines, Neat Pours) -->
+          <div id="menu-pane-drinks" class="space-y-4">
+            <!-- Section A: Cocktails Picker + Main Liquor Filter -->
+            <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-bold text-bar-cream">Cocktails (<span id="menu-count-drinks">${selectedDrinkIds.size}</span> selected)</span>
+                <span class="font-bold text-bar-cream">🍸 Cocktails (<span id="menu-count-drinks">${selectedDrinkIds.size}</span> selected)</span>
                 <div class="flex gap-1.5">
                   <button type="button" id="btn-menu-sel-ready" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-semibold">Ready Tonight</button>
                   <button type="button" id="btn-menu-sel-favs" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-semibold">Favorites</button>
@@ -4984,70 +4973,99 @@ Return STRICT JSON:
               <div id="menu-spirit-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
 
               <!-- Filtered Recipes List -->
-              <div id="menu-drinks-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
+              <div id="menu-drinks-list" class="max-h-56 overflow-y-auto space-y-1.5 pr-1"></div>
             </div>
 
-            ${(wineBottles.length || neatBottles.length) ? `
-            <!-- Wines & Neat Pours Picker (with Open/Unopened status for Wines) -->
-            <div class="space-y-2.5 pt-1 border-t border-bar-border">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-bar-cream">Wines & Neat Pours (<span id="menu-count-bottles">0</span> selected)</span>
-                ${wineBottles.length ? '<span class="text-[10px] text-bar-muted">Open status shown for reference only</span>' : ''}
+            ${wineBottles.length ? `
+            <!-- Section B: Wines Picker (with Open/Unopened status for reference only) -->
+            <div class="space-y-2 pt-2 border-t border-bar-border">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-bar-cream">🍷 Wines (<span id="menu-count-wines">0</span> selected)</span>
+                <span class="text-[10px] text-bar-muted">Open status for reference only</span>
               </div>
+              <div id="menu-wines-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                ${wineBottles.map(b => {
+                  const st = b.status || 'unopened';
+                  const badge = st === 'opened'
+                    ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shrink-0">Opened</span>'
+                    : st === 'low'
+                      ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 shrink-0">Opened • Low</span>'
+                      : '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-bar-elevated text-bar-muted border border-bar-border shrink-0">Unopened</span>';
+                  return `
+                    <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border cursor-pointer">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <input type="checkbox" data-menu-wine="${esc(b.id)}" class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
+                        <span class="text-bar-cream font-medium truncate">🍷 ${esc(b.name)}</span>
+                      </div>
+                      ${badge}
+                    </label>`;
+                }).join('')}
+              </div>
+            </div>` : ''}
 
-              ${wineBottles.length ? `
-              <div class="space-y-1">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">🍷 Wines</p>
-                <div id="menu-wines-list" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                  ${wineBottles.map(b => {
-                    const st = b.status || 'unopened';
-                    const badge = st === 'opened'
-                      ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shrink-0">Opened</span>'
-                      : st === 'low'
-                        ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 shrink-0">Opened • Low</span>'
-                        : '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-bar-elevated text-bar-muted border border-bar-border shrink-0">Unopened</span>';
-                    return `
-                      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border cursor-pointer">
-                        <div class="flex items-center gap-2 min-w-0">
-                          <input type="checkbox" data-menu-bottle="${esc(b.id)}" class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
-                          <span class="text-bar-cream font-medium truncate">🍷 ${esc(b.name)}</span>
-                        </div>
-                        ${badge}
-                      </label>`;
-                  }).join('')}
+            ${neatBottles.length ? `
+            <!-- Section C: Neat Pours Picker (All In-Stock Whiskeys & Spirits) -->
+            <div class="space-y-2 pt-2 border-t border-bar-border">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-bar-cream">🥃 Neat Pours (<span id="menu-count-neats">0</span> selected)</span>
+                <div class="flex gap-1" id="menu-neat-filters">
+                  <button type="button" data-neat-filter="all" class="menu-neat-chip px-2 py-0.5 rounded-lg bg-amber-500 text-bar-bg font-bold text-[10px]">All</button>
+                  <button type="button" data-neat-filter="whiskey" class="menu-neat-chip px-2 py-0.5 rounded-lg bg-bar-bg border border-bar-border text-bar-muted font-semibold text-[10px]">Whiskey</button>
+                  <button type="button" data-neat-filter="sippers" class="menu-neat-chip px-2 py-0.5 rounded-lg bg-bar-bg border border-bar-border text-bar-muted font-semibold text-[10px]">Sippers</button>
                 </div>
-              </div>` : ''}
-
-              ${neatBottles.length ? `
-              <div class="space-y-1">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">🥃 Neat Pours / Sippers</p>
-                <div id="menu-neats-list" class="max-h-28 overflow-y-auto flex flex-wrap gap-1.5">
-                  ${neatBottles.map(b => `
-                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-bar-bg border border-bar-border cursor-pointer text-[11px]">
-                      <input type="checkbox" data-menu-bottle="${esc(b.id)}" class="w-3.5 h-3.5 accent-amber-500 rounded" />
-                      <span class="text-bar-cream">🥃 ${esc(b.name)}</span>
-                    </label>`).join('')}
-                </div>
-              </div>` : ''}
+              </div>
+              <div id="menu-neats-list" class="max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
             </div>` : ''}
 
             <button type="button" id="btn-menu-goto-preview" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition">
-              🖼️ Preview & Share Menu →
+              🖼️ Next: Format & Preview Menu →
             </button>
           </div>
 
-          <!-- TAB 2: PREVIEW & SHARE -->
-          <div id="menu-pane-preview" class="hidden space-y-3">
-            <!-- Quick Layout & Theme Tweaks while previewing -->
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex gap-1">
-                <button type="button" data-menu-theme="speakeasy" class="menu-theme-btn px-2.5 py-1 rounded-lg border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300">🌙 Dark</button>
-                <button type="button" data-menu-theme="ivory" class="menu-theme-btn px-2.5 py-1 rounded-lg border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted">📜 Ivory</button>
-                <button type="button" data-menu-theme="emerald" class="menu-theme-btn px-2.5 py-1 rounded-lg border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted">🌲 Pine</button>
+          <!-- TAB 2: FORMAT & PREVIEW -->
+          <div id="menu-pane-preview" class="hidden space-y-4">
+            <!-- Formatting Controls -->
+            <div class="p-3.5 rounded-2xl bg-bar-bg/60 border border-bar-border space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-bar-muted font-semibold mb-1">Menu Title</label>
+                  <input id="menu-title-input" type="text" value="Tonight's Cocktail Menu"
+                    class="w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label class="block text-bar-muted font-semibold mb-1">Subtitle / Date</label>
+                  <input id="menu-sub-input" type="text" value="${esc(defaultSubtitle)}"
+                    class="w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+                </div>
               </div>
-              <div class="flex gap-1 p-0.5 rounded-lg bg-bar-bg border border-bar-border">
-                <button type="button" data-menu-layout="list" class="menu-layout-btn px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-bar-bg transition">☰ List</button>
-                <button type="button" data-menu-layout="grouped" class="menu-layout-btn px-2.5 py-1 rounded-md text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🗂️ Grouped</button>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Style</label>
+                  <div class="grid grid-cols-3 gap-1">
+                    <button type="button" data-menu-theme="speakeasy" class="menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300">🌙 Dark</button>
+                    <button type="button" data-menu-theme="ivory" class="menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-bar-card border-bar-border text-bar-muted">📜 Ivory</button>
+                    <button type="button" data-menu-theme="emerald" class="menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-bar-card border-bar-border text-bar-muted">🌲 Pine</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Cocktail Layout</label>
+                  <div role="radiogroup" class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-bar-card border border-bar-border">
+                    <button type="button" data-menu-layout="list" class="menu-layout-btn py-1.5 px-2 rounded-md text-[11px] font-bold bg-amber-500 text-bar-bg transition">☰ List</button>
+                    <button type="button" data-menu-layout="grouped" class="menu-layout-btn py-1.5 px-2 rounded-md text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🗂️ Grouped</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-4 pt-0.5">
+                <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
+                  <input id="menu-opt-tagline" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
+                  <span>Show descriptions</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
+                  <input id="menu-opt-ings" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
+                  <span>Show key ingredients</span>
+                </label>
               </div>
             </div>
 
@@ -5061,8 +5079,8 @@ Return STRICT JSON:
               <button type="button" id="btn-menu-share" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">📤 Share Menu Image</button>
               <button type="button" id="btn-menu-download" class="py-2.5 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-bar-cream font-bold text-xs">⬇️ Download PNG</button>
             </div>
-            <button type="button" id="btn-menu-back-details" class="w-full py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-muted hover:text-bar-cream font-semibold text-xs">
-              ← Edit Menu Details
+            <button type="button" id="btn-menu-back-drinks" class="w-full py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-muted hover:text-bar-cream font-semibold text-xs">
+              ← Back to Select Drinks
             </button>
           </div>
         </div>
@@ -5076,8 +5094,11 @@ Return STRICT JSON:
 
       function updateMenuCounts() {
         if ($('menu-count-drinks')) $('menu-count-drinks').textContent = selectedDrinkIds.size;
-        if ($('menu-count-bottles')) $('menu-count-bottles').textContent = selectedBottleIds.size;
-        if ($('menu-tab-total-count')) $('menu-tab-total-count').textContent = selectedDrinkIds.size + selectedBottleIds.size;
+        if ($('menu-count-wines')) $('menu-count-wines').textContent = selectedWineIds.size;
+        if ($('menu-count-neats')) $('menu-count-neats').textContent = selectedNeatIds.size;
+        if ($('menu-tab-total-count')) {
+          $('menu-tab-total-count').textContent = selectedDrinkIds.size + selectedWineIds.size + selectedNeatIds.size;
+        }
       }
 
       function renderMenuSpiritChips() {
@@ -5117,26 +5138,62 @@ Return STRICT JSON:
           </label>`).join('');
       }
 
+      function renderMenuNeatsList() {
+        const el = $('menu-neats-list');
+        if (!el) return;
+
+        document.querySelectorAll('.menu-neat-chip').forEach(btn => {
+          const active = btn.dataset.neatFilter === neatFilter;
+          btn.className = active
+            ? 'menu-neat-chip px-2 py-0.5 rounded-lg bg-amber-500 text-bar-bg font-bold text-[10px]'
+            : 'menu-neat-chip px-2 py-0.5 rounded-lg bg-bar-bg border border-bar-border text-bar-muted hover:text-bar-cream font-semibold text-[10px]';
+        });
+
+        const visible = neatBottles.filter(b => {
+          if (neatFilter === 'whiskey') return b.category === 'Whiskey & Bourbon';
+          if (neatFilter === 'sippers') return b.bottleRole === 'sipper';
+          return true;
+        });
+
+        if (!visible.length) {
+          el.innerHTML = `<p class="text-center py-3 text-bar-muted">No spirits match this filter.</p>`;
+          return;
+        }
+
+        el.innerHTML = visible.map(b => {
+          const isSipper = b.bottleRole === 'sipper';
+          const rolePill = isSipper
+            ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0">Sipper</span>'
+            : `<span class="text-[10px] text-bar-muted shrink-0">${esc(b.category === 'Whiskey & Bourbon' ? 'Whiskey' : b.category)}</span>`;
+          return `
+            <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" data-menu-neat="${esc(b.id)}" ${selectedNeatIds.has(b.id) ? 'checked' : ''} class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
+                <span class="text-bar-cream font-medium truncate">🥃 ${esc(b.name)}</span>
+              </div>
+              ${rolePill}
+            </label>`;
+        }).join('');
+      }
+
       function syncThemeAndLayoutButtons() {
         document.querySelectorAll('.menu-theme-btn').forEach(b => {
           const active = b.dataset.menuTheme === menuTheme;
-          const isCompact = b.closest('#menu-pane-preview');
           b.className = active
-            ? `menu-theme-btn ${isCompact ? 'px-2.5 py-1' : 'py-1.5 px-1.5'} rounded-lg border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300`
-            : `menu-theme-btn ${isCompact ? 'px-2.5 py-1' : 'py-1.5 px-1.5'} rounded-lg border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted`;
+            ? 'menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300'
+            : 'menu-theme-btn py-1.5 px-1.5 rounded-lg border text-[11px] font-bold bg-bar-card border-bar-border text-bar-muted';
         });
         document.querySelectorAll('.menu-layout-btn').forEach(b => {
           const active = b.dataset.menuLayout === menuLayout;
-          const isCompact = b.closest('#menu-pane-preview');
           b.className = active
-            ? `menu-layout-btn ${isCompact ? 'px-2.5 py-1' : 'py-1.5 px-2'} rounded-md text-[11px] font-bold bg-amber-500 text-bar-bg transition`
-            : `menu-layout-btn ${isCompact ? 'px-2.5 py-1' : 'py-1.5 px-2'} rounded-md text-[11px] font-bold text-bar-muted hover:text-bar-cream transition`;
+            ? 'menu-layout-btn py-1.5 px-2 rounded-md text-[11px] font-bold bg-amber-500 text-bar-bg transition'
+            : 'menu-layout-btn py-1.5 px-2 rounded-md text-[11px] font-bold text-bar-muted hover:text-bar-cream transition';
         });
       }
 
       function setMenuTab(tab) {
         activeMenuTab = tab;
-        $('menu-pane-details').classList.toggle('hidden', tab !== 'details');
+        $('menu-pane-drinks').classList.toggle('hidden', tab !== 'drinks');
         $('menu-pane-preview').classList.toggle('hidden', tab !== 'preview');
         document.querySelectorAll('.menu-tab-btn').forEach(btn => {
           const active = btn.dataset.menuTab === tab;
@@ -5181,7 +5238,8 @@ Return STRICT JSON:
         const p = MENU_PALETTES[menuTheme] || MENU_PALETTES.speakeasy;
 
         const drinks = evaluated.filter(x => selectedDrinkIds.has(x.recipe.id));
-        const bottles = [...wineBottles, ...neatBottles].filter(b => selectedBottleIds.has(b.id));
+        const selectedWines = wineBottles.filter(b => selectedWineIds.has(b.id));
+        const selectedNeats = neatBottles.filter(b => selectedNeatIds.has(b.id));
         const showTag = $('menu-opt-tagline')?.checked;
         const showIngs = $('menu-opt-ings')?.checked;
         const title = ($('menu-title-input')?.value || "Tonight's Cocktail Menu").trim();
@@ -5228,8 +5286,9 @@ Return STRICT JSON:
           totalH += listLayouts.reduce((s, it) => s + it.h, 0);
         }
 
-        if (!drinks.length && !bottles.length) totalH += 140;
-        if (bottles.length) totalH += 116 + bottles.length * 44;
+        if (!drinks.length && !selectedWines.length && !selectedNeats.length) totalH += 140;
+        if (selectedWines.length) totalH += 116 + selectedWines.length * 44;
+        if (selectedNeats.length) totalH += 116 + selectedNeats.length * 44;
         totalH = Math.max(totalH + 90, 680);
 
         canvas.width = W;
@@ -5276,10 +5335,10 @@ Return STRICT JSON:
 
         let y = 296;
 
-        if (!drinks.length && !bottles.length) {
+        if (!drinks.length && !selectedWines.length && !selectedNeats.length) {
           ctx.fillStyle = p.muted;
           ctx.font = 'italic 28px Georgia, serif';
-          ctx.fillText('Select cocktails or wines on the Details tab', W / 2, y + 40);
+          ctx.fillText('Select cocktails, wines, or neat pours on the first tab', W / 2, y + 40);
         }
 
         const drawDrink = ({ d, hasSubline, tagLines, ingLines }) => {
@@ -5326,31 +5385,40 @@ Return STRICT JSON:
           listLayouts.forEach(drawDrink);
         }
 
-        // Wines & Neat Pours Section (always separate at bottom, no open/unopened status shown)
-        if (bottles.length) {
-          y += 8;
-          ctx.strokeStyle = p.border;
-          ctx.globalAlpha = 0.45;
-          ctx.beginPath();
-          ctx.moveTo(W / 2 - 140, y);
-          ctx.lineTo(W / 2 + 140, y);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-          y += 46;
+        const drawBottleSection = (heading, items, drawTopRule) => {
+          if (!items.length) return;
+          if (drawTopRule) {
+            y += 8;
+            ctx.strokeStyle = p.border;
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(W / 2 - 140, y);
+            ctx.lineTo(W / 2 + 140, y);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            y += 46;
+          }
 
           ctx.textAlign = 'center';
           ctx.fillStyle = p.accent;
           ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-          ctx.fillText('W I N E S   &   N E A T   P O U R S', W / 2, y);
+          ctx.fillText(heading, W / 2, y);
           y += 44;
 
-          bottles.forEach(b => {
+          items.forEach(b => {
             ctx.fillStyle = p.title;
             ctx.font = '600 26px Georgia, serif';
             ctx.fillText(b.name, W / 2, y, contentW);
             y += 44;
           });
-        }
+        };
+
+        // Separate Wines section
+        drawBottleSection('W I N E S', selectedWines, drinks.length > 0);
+
+        // Separate Neat Pours section
+        drawBottleSection('N E A T   P O U R S', selectedNeats, drinks.length > 0 || selectedWines.length > 0);
 
         // Footer watermark
         ctx.textAlign = 'center';
@@ -5364,14 +5432,19 @@ Return STRICT JSON:
         btn.addEventListener('click', () => setMenuTab(btn.dataset.menuTab));
       });
       $('btn-menu-goto-preview').addEventListener('click', () => setMenuTab('preview'));
-      $('btn-menu-back-details').addEventListener('click', () => setMenuTab('details'));
+      $('btn-menu-back-drinks').addEventListener('click', () => setMenuTab('drinks'));
 
-      // Wire theme & layout selectors (synced across both tabs)
+      // Wire live formatting inputs on Tab 2
+      $('menu-title-input').addEventListener('input', renderMenuCanvas);
+      $('menu-sub-input').addEventListener('input', renderMenuCanvas);
+      $('menu-opt-tagline').addEventListener('change', renderMenuCanvas);
+      $('menu-opt-ings').addEventListener('change', renderMenuCanvas);
+
       document.querySelectorAll('.menu-theme-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           menuTheme = btn.dataset.menuTheme;
           syncThemeAndLayoutButtons();
-          if (activeMenuTab === 'preview') renderMenuCanvas();
+          renderMenuCanvas();
         });
       });
 
@@ -5379,7 +5452,7 @@ Return STRICT JSON:
         btn.addEventListener('click', () => {
           menuLayout = btn.dataset.menuLayout;
           syncThemeAndLayoutButtons();
-          if (activeMenuTab === 'preview') renderMenuCanvas();
+          renderMenuCanvas();
         });
       });
 
@@ -5404,18 +5477,35 @@ Return STRICT JSON:
         updateMenuCounts();
       });
 
-      // Wire wine & neat pour checkboxes
-      ['menu-wines-list', 'menu-neats-list'].forEach(listId => {
-        const el = $(listId);
-        if (!el) return;
-        el.addEventListener('change', (e) => {
-          const id = e.target.dataset?.menuBottle;
+      // Wire wine checkboxes
+      if ($('menu-wines-list')) {
+        $('menu-wines-list').addEventListener('change', (e) => {
+          const id = e.target.dataset?.menuWine;
           if (!id) return;
-          if (e.target.checked) selectedBottleIds.add(id);
-          else selectedBottleIds.delete(id);
+          if (e.target.checked) selectedWineIds.add(id);
+          else selectedWineIds.delete(id);
           updateMenuCounts();
         });
-      });
+      }
+
+      // Wire neat pour filter chips & checkboxes
+      if ($('menu-neat-filters')) {
+        $('menu-neat-filters').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-neat-filter]');
+          if (!btn) return;
+          neatFilter = btn.dataset.neatFilter;
+          renderMenuNeatsList();
+        });
+      }
+      if ($('menu-neats-list')) {
+        $('menu-neats-list').addEventListener('change', (e) => {
+          const id = e.target.dataset?.menuNeat;
+          if (!id) return;
+          if (e.target.checked) selectedNeatIds.add(id);
+          else selectedNeatIds.delete(id);
+          updateMenuCounts();
+        });
+      }
 
       // Quick select buttons (respects active liquor filter if one is selected)
       $('btn-menu-sel-ready').addEventListener('click', () => {
@@ -5471,6 +5561,7 @@ Return STRICT JSON:
       // Initial render
       renderMenuSpiritChips();
       renderMenuDrinksList();
+      renderMenuNeatsList();
       syncThemeAndLayoutButtons();
       updateMenuCounts();
     }

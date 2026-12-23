@@ -12,7 +12,7 @@
 - ============================================================================
  */
 
-const CACHE_NAME = 'home-bar-v1.11';
+const CACHE_NAME = 'home-bar-v1.12';
 const ASSETS = [
   './',
   './index.html',
