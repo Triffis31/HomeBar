@@ -117,6 +117,12 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    textarea.auto-expand {
+      resize: none;
+      overflow-y: hidden;
+      line-height: 1.45;
+      min-height: 2.5rem;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-amber-500/30">
@@ -247,16 +253,21 @@
   <div id="app-shell" class="hidden max-w-5xl mx-auto">
     <!-- Top Header -->
     <header class="sticky top-0 z-30 bg-bar-bg/90 backdrop-blur-md border-b border-bar-border px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0 overflow-hidden">
+      <button type="button" id="btn-household-switcher" title="Switch Household"
+        class="flex items-center gap-2.5 min-w-0 text-left rounded-xl -ml-1.5 px-1.5 py-1 hover:bg-bar-card transition group">
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 group-hover:border-amber-500/60 flex items-center justify-center shrink-0 overflow-hidden transition">
           <img src="./icon.png" alt="" class="w-6 h-6 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
           <span class="hidden text-base">🥃</span>
         </div>
         <div class="min-w-0">
-          <h1 id="header-bar-name" class="text-base font-bold leading-tight truncate">Home Bar</h1>
+          <div class="flex items-center gap-1.5">
+            <h1 id="header-bar-name" class="text-base font-bold leading-tight truncate">Home Bar</h1>
+            <span id="header-role-badge" class="hidden px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">Guest</span>
+            <svg class="w-3.5 h-3.5 text-bar-muted group-hover:text-amber-400 shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
           <p id="header-stats" class="text-[11px] text-bar-muted truncate">Connecting…</p>
         </div>
-      </div>
+      </button>
 
       <div class="flex items-center gap-2 shrink-0">
         <button id="btn-guide" title="Bar Guide & Conversions"
@@ -282,7 +293,7 @@
               class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
             <svg class="w-4 h-4 text-bar-muted absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </div>
-          <div class="flex items-center gap-2">
+          <div id="inv-action-btns" class="flex items-center gap-2">
             <button id="btn-scan-photo" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 text-xs font-bold flex items-center gap-1.5 transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
               Scan Bottle
@@ -317,7 +328,10 @@
               class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
             <svg class="w-4 h-4 text-bar-muted absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </div>
-          <button id="btn-add-recipe" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition">+ New Recipe</button>
+          <div id="rec-action-btns" class="flex items-center gap-2">
+            <button id="btn-open-menu-creator" class="px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 text-xs font-bold transition">📜 Menu</button>
+            <button id="btn-add-recipe" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition">+ New Recipe</button>
+          </div>
         </div>
 
         <!-- Availability & Favorites Pills -->
@@ -414,10 +428,10 @@
         <div id="ai-chat-messages" class="space-y-4 min-h-[220px]"></div>
 
         <!-- Chat Input -->
-        <form id="ai-chat-form" class="sticky bottom-[4.9rem] sm:bottom-20 bg-bar-bg/95 backdrop-blur py-2 flex gap-2">
-          <input id="ai-chat-input" type="text" required placeholder="Ask for a cocktail idea, vibe, spirit, or tweak…"
-            class="flex-1 px-4 py-3 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
-          <button type="submit" id="ai-send-btn" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition disabled:opacity-50">
+        <form id="ai-chat-form" class="sticky bottom-[4.9rem] sm:bottom-20 bg-bar-bg/95 backdrop-blur py-2 flex items-end gap-2">
+          <textarea id="ai-chat-input" rows="1" required placeholder="Ask for a cocktail idea, vibe, spirit, or tweak…"
+            class="auto-expand flex-1 px-4 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500"></textarea>
+          <button type="submit" id="ai-send-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition disabled:opacity-50 shrink-0 h-[42px]">
             Mix
           </button>
         </form>
@@ -458,74 +472,81 @@
         <div id="grocery-list" class="space-y-2"></div>
       </section>
 
-      <!-- TAB 5: HISTORY / TASTE & FLAVOR PROFILE GENERATOR -->
-      <section id="tab-history" class="hidden space-y-5">
-        <!-- FLAVOR PROFILE GENERATOR CARD -->
-        <div class="bg-bar-card border border-amber-500/30 rounded-2xl p-4 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-bold text-bar-cream flex items-center gap-1.5">✨ Flavor Profile Generator</h2>
-              <p class="text-xs text-bar-muted">Build & save separate Wine and Cocktail taste profiles from logged pours and starting notes.</p>
-            </div>
-            <button id="btn-log-drink" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition shrink-0">+ Log Pour</button>
+      <!-- TAB 5: HISTORY / TASTE (2 DISTINCT SUBPAGES: FLAVOR PROFILE | POUR HISTORY) -->
+      <section id="tab-history" class="hidden space-y-4">
+        <!-- Top Radio/Segmented Subpage Toggle + Log Pour -->
+        <div class="flex items-center justify-between gap-2">
+          <div role="radiogroup" aria-label="Taste and History view" class="flex-1 grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-card border border-bar-border">
+            <button type="button" role="radio" aria-checked="true" data-hist-subtab="profile"
+              class="hist-subtab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">✨ Flavor Profile</button>
+            <button type="button" role="radio" aria-checked="false" data-hist-subtab="logs"
+              class="hist-subtab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">📜 Pour History</button>
           </div>
-
-          <!-- Person Picker + Generate Type -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Person</label>
-              <div class="flex gap-1.5">
-                <select id="taste-person-select" class="flex-1 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500"></select>
-                <button type="button" id="btn-add-taste-person" title="Add someone new" class="px-3 py-2 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/40 text-xs font-bold text-amber-300">+ Person</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Generate Profile For</label>
-              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border">
-                <button type="button" data-taste-scope="drinks" class="taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🍸 Drinks</button>
-                <button type="button" data-taste-scope="wine" class="taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🍷 Wine</button>
-                <button type="button" data-taste-scope="both" class="taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-bar-bg transition">✨ Both</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Starting Preferences / Baseline Feedback (helpful when no logged pours yet) -->
-          <div class="p-3 rounded-xl bg-bar-bg border border-bar-border space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-[11px] font-bold text-bar-cream">Starting Likes / Dislikes & Notes <span class="text-bar-muted font-normal">(optional baseline)</span></label>
-              <button type="button" id="btn-save-baseline" class="text-[11px] font-semibold text-amber-400 hover:underline">Save Notes</button>
-            </div>
-            <textarea id="taste-baseline-input" rows="2" placeholder="e.g. Loves crisp dry Sauvignon Blanc, Pinot Grigio, dirty gin martinis. Dislikes oaky Chardonnay, sweet reds, or overly sugary cocktails."
-              class="w-full px-3 py-2 rounded-lg bg-bar-card border border-bar-border text-xs text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500"></textarea>
-          </div>
-
-          <!-- Action Buttons -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-generate-profile" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-50">
-              <span>✨</span><span id="btn-generate-profile-label">Generate Flavor Profile</span>
-            </button>
-            <button type="button" id="btn-refresh-profile" class="hidden px-3.5 py-2.5 rounded-xl bg-bar-elevated border border-amber-500/40 hover:bg-amber-500/20 text-amber-300 font-bold text-xs transition disabled:opacity-50">
-              🔄 Refresh from Latest Pours
-            </button>
-          </div>
-
-          <div id="taste-profile-status" class="hidden text-xs text-amber-300 font-semibold animate-pulse">Analyzing taste notes with Gemini…</div>
-
-          <!-- Saved Generated Profile Display (Separate Drinks & Wine Sections) -->
-          <div id="taste-profile-display" class="space-y-3"></div>
-
-          <!-- Refinement Chat Bar (shown when a saved profile exists) -->
-          <form id="taste-refine-form" class="hidden pt-2 border-t border-bar-border flex gap-2">
-            <input id="taste-refine-input" type="text" required placeholder="Refine profile (e.g. 'She found Napa Cab too heavy — steer lighter & fruitier')…"
-              class="flex-1 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
-            <button type="submit" id="taste-refine-btn" class="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-amber-300 font-bold text-xs shrink-0 disabled:opacity-50">
-              Update
-            </button>
-          </form>
+          <button id="btn-log-drink" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition shrink-0">+ Log Pour</button>
         </div>
 
-        <!-- POUR HISTORY LIST -->
-        <div class="space-y-3">
+        <!-- SUBPAGE 1: FLAVOR PROFILE (Default) -->
+        <div id="history-sub-profile" class="space-y-4">
+          <div class="bg-bar-card border border-amber-500/30 rounded-2xl p-4 space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-bar-cream flex items-center gap-1.5">✨ Flavor Profile</h2>
+              <p id="taste-profile-subtitle" class="text-xs text-bar-muted mt-0.5">Analyzes logged pours & starting notes for household members and guests.</p>
+            </div>
+
+            <!-- Person Picker (Members & Guests only — no +Person button) + Scope -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Member or Guest</label>
+                <select id="taste-person-select" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500"></select>
+              </div>
+              <div id="taste-scope-wrap">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-bar-muted mb-1">Generate Profile For</label>
+                <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border">
+                  <button type="button" data-taste-scope="drinks" class="taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🍸 Drinks</button>
+                  <button type="button" data-taste-scope="wine" class="taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold text-bar-muted hover:text-bar-cream transition">🍷 Wine</button>
+                  <button type="button" data-taste-scope="both" class="taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-bar-bg transition">✨ Both</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Starting Preferences / Baseline Feedback -->
+            <div id="taste-baseline-card" class="p-3 rounded-xl bg-bar-bg border border-bar-border space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-[11px] font-bold text-bar-cream">Starting Likes / Dislikes & Notes <span class="text-bar-muted font-normal">(optional baseline)</span></label>
+                <button type="button" id="btn-save-baseline" class="text-[11px] font-semibold text-amber-400 hover:underline">Save Notes</button>
+              </div>
+              <textarea id="taste-baseline-input" rows="1" placeholder="e.g. Loves crisp dry Sauvignon Blanc, dirty gin martinis. Dislikes oaky Chardonnay or overly sweet drinks."
+                class="auto-expand w-full px-3 py-2 rounded-lg bg-bar-card border border-bar-border text-xs text-bar-cream placeholder-bar-muted/50 focus:outline-none focus:border-amber-500"></textarea>
+            </div>
+
+            <!-- Action Buttons (Side-by-Side 2-Column Width Fit) -->
+            <div id="taste-action-row" class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-generate-profile" class="col-span-2 w-full px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-50 truncate">
+                <span>✨</span><span id="btn-generate-profile-label" class="truncate">Generate Flavor Profile</span>
+              </button>
+              <button type="button" id="btn-refresh-profile" class="hidden w-full px-3 py-2.5 rounded-xl bg-bar-elevated border border-amber-500/40 hover:bg-amber-500/20 text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1 disabled:opacity-50 truncate">
+                <span>🔄</span><span class="truncate">Refresh Latest</span>
+              </button>
+            </div>
+
+            <div id="taste-profile-status" class="hidden text-xs text-amber-300 font-semibold animate-pulse">Analyzing taste notes with Gemini…</div>
+
+            <!-- Saved Generated Profile Display (Separate Drinks & Wine Sections) -->
+            <div id="taste-profile-display" class="space-y-3"></div>
+
+            <!-- Refinement Chat Bar (Auto-Expanding Textarea) -->
+            <form id="taste-refine-form" class="hidden pt-2 border-t border-bar-border flex items-end gap-2">
+              <textarea id="taste-refine-input" rows="1" required placeholder="Refine profile (e.g. 'Found Napa Cab too heavy — steer lighter & fruitier')…"
+                class="auto-expand flex-1 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500"></textarea>
+              <button type="submit" id="taste-refine-btn" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-amber-300 font-bold text-xs shrink-0 disabled:opacity-50">
+                Update
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- SUBPAGE 2: POUR HISTORY -->
+        <div id="history-sub-logs" class="hidden space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold text-bar-cream">Pour History & Feedback</h3>
             <div class="flex items-center gap-1.5">
@@ -552,65 +573,198 @@
         </div>
       </section>
 
-      <!-- TAB 6: SETTINGS (Accessed via Top-Right Header Button) -->
+      <!-- TAB 6: SETTINGS (General | Members & Sharing Subpages) -->
       <section id="tab-settings" class="hidden space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold text-bar-cream">Settings</h2>
           <button type="button" id="btn-close-settings" class="px-3 py-1.5 rounded-lg bg-bar-elevated border border-bar-border text-xs font-semibold text-bar-muted hover:text-bar-cream">← Back to Bar</button>
         </div>
 
-        <!-- Account Card -->
-        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-bar-cream">Your Account</h3>
-              <p id="set-account-email" class="text-xs text-bar-muted">Signed in</p>
-            </div>
-            <button id="btn-sign-out" class="px-3.5 py-1.5 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-xs font-semibold text-rose-300 border border-bar-border transition">Sign Out</button>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="set-display-name" type="text" placeholder="Your display name"
-              class="flex-1 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
-            <button id="btn-save-display-name" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs shrink-0">Save Name</button>
-          </div>
+        <!-- Settings Subpage Toggle (Hidden for Guests) -->
+        <div id="settings-subtab-bar" role="radiogroup" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-card border border-bar-border">
+          <button type="button" role="radio" aria-checked="true" data-settings-subtab="general"
+            class="settings-subtab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">⚙️ General & Bar</button>
+          <button type="button" role="radio" aria-checked="false" data-settings-subtab="sharing"
+            class="settings-subtab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">👥 Members & Sharing</button>
         </div>
 
-        <!-- Appearance (Light / Dark Mode) -->
-        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="text-base font-bold text-bar-cream">Appearance</h3>
-            <p class="text-xs text-bar-muted">Switch between dark speakeasy mode and light mode on this device.</p>
-          </div>
-          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border shrink-0">
-            <button type="button" data-theme-choice="dark" class="theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">🌙 Dark</button>
-            <button type="button" data-theme-choice="light" class="theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">☀️ Light</button>
-          </div>
-        </div>
-
-        <!-- INVITES: SEPARATE "INVITE TO HOUSEHOLD" AND "INVITE TO APP" -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Invite to THIS Household (Auto-Join) -->
-          <div class="bg-bar-card border border-amber-500/35 rounded-2xl p-5 space-y-3">
-            <div>
-              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 mb-1">Shared Bar</span>
-              <h3 class="text-sm font-bold text-bar-cream">Invite to This Household</h3>
-              <p class="text-xs text-bar-muted mt-0.5">Invites them to the app and automatically joins them to <strong id="set-invite-hh-name" class="text-bar-cream">your bar</strong> (skipping setup).</p>
-            </div>
-            <form id="invite-household-form" class="space-y-2">
-              <input id="invite-hh-email" type="email" required placeholder="partner@example.com"
-                class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
-              <div class="flex gap-2">
-                <button type="submit" id="btn-send-hh-invite" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">✉️ Send Invite</button>
-                <button type="button" id="btn-copy-hh-link" class="px-3 py-2 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-xs font-semibold text-bar-cream">🔗 Copy Link</button>
+        <!-- SUBPAGE A: GENERAL & BAR -->
+        <div id="settings-sub-general" class="space-y-4">
+          <!-- Account Card -->
+          <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-bar-cream">Your Account</h3>
+                <p id="set-account-email" class="text-xs text-bar-muted">Signed in</p>
               </div>
-            </form>
+              <button id="btn-sign-out" class="px-3.5 py-1.5 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-xs font-semibold text-rose-300 border border-bar-border transition">Sign Out</button>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="set-display-name" type="text" placeholder="Your display name"
+                class="flex-1 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+              <button id="btn-save-display-name" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs shrink-0">Save Name</button>
+            </div>
+          </div>
+
+          <!-- Appearance (Light / Dark Mode) -->
+          <div class="bg-bar-card border border-bar-border rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-bar-cream">Appearance</h3>
+              <p class="text-xs text-bar-muted">Switch between dark speakeasy mode and light mode on this device.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border shrink-0">
+              <button type="button" data-theme-choice="dark" class="theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">🌙 Dark</button>
+              <button type="button" data-theme-choice="light" class="theme-choice-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">☀️ Light</button>
+            </div>
+          </div>
+
+          <!-- Guest Switch Household Card (Shown for Guests) -->
+          <div id="set-guest-hh-card" class="hidden bg-bar-card border border-amber-500/35 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-bar-cream">Browsing as Guest</h3>
+              <p class="text-xs text-bar-muted mt-0.5">You have browse-only access to this bar, recipes, AI Mixer, and your own History/Taste.</p>
+            </div>
+            <button type="button" id="btn-guest-switch-hh" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Switch / Create My Bar</button>
+          </div>
+
+          <!-- Host-Only General Cards -->
+          <div id="set-host-general-cards" class="space-y-4">
+            <!-- Household Details, Multiple Jiggers & Bar Tools -->
+            <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+              <div>
+                <h3 class="text-base font-bold text-bar-cream">Bar Name, Jiggers & Tools</h3>
+                <p class="text-xs text-bar-muted">Configure your bar name, all jiggers you own, and tools on hand.</p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Household Bar Name</label>
+                <input id="set-bar-name" type="text" class="w-full sm:max-w-md px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+              </div>
+
+              <!-- Multiple Jiggers Selector -->
+              <div class="space-y-2">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted">Jiggers Owned (Select All That Apply)</label>
+                <div id="set-jiggers-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <input id="set-custom-jig-small" type="number" step="0.25" min="0.25" max="4" placeholder="Small oz (e.g. 0.5)"
+                    class="w-36 px-2.5 py-1.5 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500" />
+                  <span class="text-xs text-bar-muted">/</span>
+                  <input id="set-custom-jig-large" type="number" step="0.25" min="0.5" max="6" placeholder="Large oz (e.g. 1.5)"
+                    class="w-36 px-2.5 py-1.5 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500" />
+                  <button type="button" id="btn-add-custom-jigger" class="px-3 py-1.5 rounded-xl bg-bar-elevated border border-amber-500/40 text-amber-300 font-bold text-xs hover:bg-amber-500/20">+ Add Jigger</button>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted">Bar Tools Owned</label>
+                <div id="set-bar-tools-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+              </div>
+
+              <button id="btn-save-household" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save Bar & Tools</button>
+            </div>
+
+            <!-- Gemini Model Selection -->
+            <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+              <div>
+                <h3 class="text-base font-bold text-bar-cream">AI Bartender Model</h3>
+                <p class="text-xs text-bar-muted">Choose your preferred Gemini model. Automatically retries and switches to a backup model if one is busy.</p>
+              </div>
+              <form id="gemini-settings-form" class="space-y-3">
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Primary Gemini Model</label>
+                  <select id="set-gemini-model" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500">
+                    <option value="gemini-helium">gemini-helium (Recommended — Fast Everyday)</option>
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / High Reliability)</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash (Fast & Multimodal)</option>
+                    <option value="gemini-4-neon">gemini-4-neon (Next-Gen Fast)</option>
+                    <option value="gemini-4-hydrogen">gemini-4-hydrogen (Everyday Gen 4)</option>
+                    <option value="gemini-4-carbon">gemini-4-carbon (Strongest Reasoning)</option>
+                  </select>
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save Model Preference</button>
+              </form>
+            </div>
+
+            <!-- Starter Data & Backup -->
+            <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-3">
+              <h3 class="text-base font-bold text-bar-cream">Recipes & Backup</h3>
+              <p class="text-xs text-bar-muted">Load the 25 starter cocktail recipes anytime or export a full JSON backup of your bar.</p>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-seed-recipes" class="px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 font-bold text-xs">
+                  🍸 Load 25 Starter Recipes
+                </button>
+                <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-bar-elevated border border-bar-border text-bar-cream hover:border-amber-500/40 font-semibold text-xs">
+                  ⬇️ Export Backup JSON
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBPAGE B: MEMBERS, GUESTS & SHARING -->
+        <div id="settings-sub-sharing" class="hidden space-y-4">
+          <!-- Tonight's Menu Creator Card -->
+          <div class="bg-bar-card border border-amber-500/40 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300">Hosting</span>
+              <h3 class="text-base font-bold text-bar-cream">📜 Tonight's Menu Creator</h3>
+              <p class="text-xs text-bar-muted">Pick tonight's cocktails & wines and export a clean menu image to text or share with guests.</p>
+            </div>
+            <button type="button" id="btn-settings-menu-creator" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs shrink-0">
+              Create Menu Image →
+            </button>
+          </div>
+
+          <!-- Household Members & Guests Roster Management -->
+          <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-bar-cream">Household Members & Guests</h3>
+                <p class="text-xs text-bar-muted">Manage who has full access (Members) vs. browse-only access to the bar, recipes, AI Mixer & their own taste profile (Guests).</p>
+              </div>
+              <button id="btn-switch-household" class="px-3 py-1.5 rounded-lg bg-bar-elevated hover:border-amber-500/50 text-xs font-semibold text-amber-300 border border-bar-border shrink-0">Switch / Join Another</button>
+            </div>
+
+            <!-- Roster List -->
+            <div id="set-roster-list" class="space-y-2"></div>
+
+            <!-- Add / Invite Member or Guest Form -->
+            <div class="p-4 rounded-xl bg-bar-bg border border-bar-border space-y-3">
+              <p class="text-xs font-bold text-bar-cream">Add or Invite Someone to <span id="set-invite-hh-name" class="text-amber-300">your bar</span></p>
+              <form id="invite-household-form" class="space-y-2.5">
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-bar-card border border-bar-border">
+                  <button type="button" data-invite-role="member" class="invite-role-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">🏠 Member (Full)</button>
+                  <button type="button" data-invite-role="guest" class="invite-role-btn py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">🥂 Guest (Browse)</button>
+                </div>
+                <p id="invite-role-desc" class="text-[11px] text-bar-muted">Full access to manage bottles, recipes, grocery list, pours, and members.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="invite-hh-name" type="text" placeholder="Name (e.g. Sarah)"
+                    class="w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+                  <input id="invite-hh-email" type="email" required placeholder="email@example.com"
+                    class="w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" id="btn-send-hh-invite" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">✉️ Send Email Invite</button>
+                  <button type="button" id="btn-copy-hh-link" class="px-3.5 py-2.5 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-xs font-semibold text-bar-cream">🔗 Copy Invite Link</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Household Code -->
+            <div class="pt-1">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Household Code</label>
+              <div class="flex gap-2 max-w-sm">
+                <input id="set-household-code" type="text" readonly class="w-full px-3 py-2 rounded-xl bg-bar-bg/60 border border-bar-border text-sm text-amber-300 font-mono" />
+                <button id="btn-copy-code" type="button" class="px-3 py-2 rounded-xl bg-bar-elevated border border-bar-border text-xs font-semibold hover:border-amber-500/50">Copy</button>
+              </div>
+            </div>
           </div>
 
           <!-- Invite to App (Start Their Own Separate Bar) -->
           <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-3">
             <div>
               <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 mb-1">Own Bar</span>
-              <h3 class="text-sm font-bold text-bar-cream">Invite to App</h3>
+              <h3 class="text-sm font-bold text-bar-cream">Invite Someone to Start Their Own Bar</h3>
               <p class="text-xs text-bar-muted mt-0.5">Send a friend or family member a link to create their own separate Home Bar from scratch.</p>
             </div>
             <form id="invite-app-form" class="space-y-2">
@@ -623,99 +777,12 @@
             </form>
           </div>
         </div>
-
-        <!-- Household Details & Bar Tools -->
-        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-bar-cream">Household & Bar Tools</h3>
-              <p class="text-xs text-bar-muted">Manage your bar name, members, jigger size, and tools on hand.</p>
-            </div>
-            <button id="btn-switch-household" class="px-3 py-1.5 rounded-lg bg-bar-elevated hover:border-amber-500/50 text-xs font-semibold text-amber-300 border border-bar-border">Switch / Join Another</button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Household Bar Name</label>
-              <input id="set-bar-name" type="text" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Household Code</label>
-              <div class="flex gap-2">
-                <input id="set-household-code" type="text" readonly class="w-full px-3 py-2 rounded-xl bg-bar-bg/60 border border-bar-border text-sm text-amber-300 font-mono" />
-                <button id="btn-copy-code" type="button" class="px-3 py-2 rounded-xl bg-bar-elevated border border-bar-border text-xs font-semibold hover:border-amber-500/50">Copy</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Household Members (for quick dropdown in Log Pour & Taste Profiles) -->
-          <div class="space-y-2">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted">Household Members</label>
-            <div id="set-members-chips" class="flex flex-wrap gap-1.5"></div>
-            <div class="flex gap-2 max-w-sm">
-              <input id="set-add-member-input" type="text" placeholder="Add member name (e.g. Val)"
-                class="flex-1 px-3 py-1.5 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500" />
-              <button type="button" id="btn-set-add-member" class="px-3 py-1.5 rounded-xl bg-bar-elevated border border-amber-500/40 text-amber-300 font-bold text-xs">+ Add</button>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Jigger Size</label>
-            <select id="set-jigger-size" class="w-full sm:w-72 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500">
-              <option value="0.75-1.5">0.75 oz / 1.5 oz (Standard)</option>
-              <option value="1.0-2.0">1.0 oz / 2.0 oz (Large / Japanese)</option>
-            </select>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted">Bar Tools Owned</label>
-            <div id="set-bar-tools-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
-          </div>
-
-          <button id="btn-save-household" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save Household & Tools</button>
-        </div>
-
-        <!-- Gemini Model Selection -->
-        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
-          <div>
-            <h3 class="text-base font-bold text-bar-cream">AI Bartender Model</h3>
-            <p class="text-xs text-bar-muted">Choose your preferred Gemini model. Automatically retries and switches to a backup model if one is busy.</p>
-          </div>
-          <form id="gemini-settings-form" class="space-y-3">
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Primary Gemini Model</label>
-              <select id="set-gemini-model" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500">
-                <option value="gemini-helium">gemini-helium (Recommended — Fast Everyday)</option>
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / High Reliability)</option>
-                <option value="gemini-3.8-flash">gemini-3.8-flash (Fast & Multimodal)</option>
-                <option value="gemini-4-neon">gemini-4-neon (Next-Gen Fast)</option>
-                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Everyday Gen 4)</option>
-                <option value="gemini-4-carbon">gemini-4-carbon (Strongest Reasoning)</option>
-              </select>
-            </div>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save Model Preference</button>
-          </form>
-        </div>
-
-        <!-- Starter Data & Backup -->
-        <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-3">
-          <h3 class="text-base font-bold text-bar-cream">Recipes & Backup</h3>
-          <p class="text-xs text-bar-muted">Load the 25 starter cocktail recipes anytime or export a full JSON backup of your bar.</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-seed-recipes" class="px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 font-bold text-xs">
-              🍸 Load 25 Starter Recipes
-            </button>
-            <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-bar-elevated border border-bar-border text-bar-cream hover:border-amber-500/40 font-semibold text-xs">
-              ⬇️ Export Backup JSON
-            </button>
-          </div>
-        </div>
       </section>
     </main>
 
     <!-- Bottom Tab Navigation (5 Icons — Elevated Larger Center AI Mixer) -->
     <nav class="fixed bottom-0 inset-x-0 z-40 bg-bar-card/95 backdrop-blur-md border-t border-bar-border safe-bottom">
-      <div class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
+      <div id="bottom-nav-grid" class="max-w-5xl mx-auto grid grid-cols-5 h-16 items-center">
         <button data-tab="inventory" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-amber-400 h-full">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 2h8M9 2v4.5L6 10v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10l-3-3.5V2"/></svg>
           <span class="text-[10px] font-semibold">Bar</span>
@@ -734,7 +801,7 @@
           <span class="text-[10px] font-bold mt-1">AI Mixer</span>
         </button>
 
-        <button data-tab="grocery" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-bar-muted h-full">
+        <button id="nav-btn-grocery" data-tab="grocery" class="nav-btn relative flex flex-col items-center justify-center gap-0.5 text-bar-muted h-full">
           <div class="relative">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
             <span id="nav-grocery-badge" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-bar-bg text-[9px] font-extrabold flex items-center justify-center">0</span>
@@ -845,6 +912,12 @@
       { id: 'stopper', label: 'Wine Vacuum / Stopper' }
     ];
 
+    const JIGGER_PRESETS = [
+      { id: '0.5-1.0', small: 0.5, large: 1.0, label: '0.5 oz / 1.0 oz', desc: 'Small / Half-oz jigger' },
+      { id: '0.75-1.5', small: 0.75, large: 1.5, label: '0.75 oz / 1.5 oz', desc: 'Standard double jigger' },
+      { id: '1.0-2.0', small: 1.0, large: 2.0, label: '1.0 oz / 2.0 oz', desc: 'Large / Japanese jigger' }
+    ];
+
     const INTAKE_SPIRITS = [
       { name: 'Bourbon', category: 'Whiskey & Bourbon', bottleRole: 'workhorse' },
       { name: 'Rye Whiskey', category: 'Whiskey & Bourbon', bottleRole: 'workhorse' },
@@ -895,8 +968,14 @@
       backendGeminiKey: '',
       pendingInviteHouseholdId: '',
       pendingInviteHouseholdName: '',
+      pendingInviteRole: 'member',
+      pendingInviteGuestName: '',
       activeTab: 'inventory',
       lastMainTab: 'inventory',
+      historySubTab: 'profile', // 'profile' | 'logs'
+      settingsSubTab: 'general', // 'general' | 'sharing'
+      inviteRole: 'member', // 'member' | 'guest'
+      customJiggers: [], // session-added jiggers shown in Settings
       inventory: [],
       recipes: [],
       drinkLogs: [],
@@ -1004,10 +1083,49 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
+    // Auto-expanding textareas: start compact (1 line), expand as text grows, and stay expanded until reset
+    function syncAutoExpand(el, resetIfEmpty = false) {
+      if (!el || el.tagName !== 'TEXTAREA') return;
+      if (resetIfEmpty && !el.value) {
+        el.dataset.maxExpandedH = '0';
+        el.style.height = '';
+        el.style.overflowY = 'hidden';
+        return;
+      }
+      const prevMax = Number(el.dataset.maxExpandedH || 0);
+      el.style.height = 'auto';
+      const natural = el.scrollHeight;
+      const capped = Math.min(natural, 240);
+      const target = Math.max(prevMax, capped);
+      el.dataset.maxExpandedH = String(target);
+      el.style.height = `${target}px`;
+      el.style.overflowY = natural > 240 ? 'auto' : 'hidden';
+    }
+
+    function resetAutoExpand(el) {
+      if (!el || el.tagName !== 'TEXTAREA') return;
+      el.dataset.maxExpandedH = '0';
+      el.style.height = '';
+      el.style.overflowY = 'hidden';
+    }
+
+    function bindAutoExpand(root = document) {
+      root.querySelectorAll('textarea.auto-expand').forEach(el => {
+        if (el.dataset.aeBound) {
+          if (el.value) syncAutoExpand(el, false);
+          return;
+        }
+        el.dataset.aeBound = '1';
+        el.addEventListener('input', () => syncAutoExpand(el, false));
+        if (el.value) syncAutoExpand(el, false);
+      });
+    }
+
     function openModal(title, htmlContent) {
       $('modal-title').textContent = title;
       $('modal-body').innerHTML = htmlContent;
       $('modal-overlay').classList.remove('hidden');
+      bindAutoExpand($('modal-body'));
     }
 
     function closeModal() {
@@ -1066,8 +1184,111 @@
       });
     }
 
-    // Collect household members + guests from drink logs + saved taste profiles
-    function getKnownPeople() {
+    // --- JIGGER HELPERS (MULTIPLE JIGGERS SUPPORT) ---
+    function normalizeJiggerCode(raw) {
+      const parts = String(raw || '').split('-').map(Number);
+      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1]) || parts[0] <= 0 || parts[1] <= 0) return '';
+      const a = Math.min(parts[0], parts[1]);
+      const b = Math.max(parts[0], parts[1]);
+      return `${a}-${b}`;
+    }
+
+    function getHouseholdJiggers(hh = state.household) {
+      if (Array.isArray(hh?.jiggers) && hh.jiggers.length) {
+        const clean = [...new Set(hh.jiggers.map(normalizeJiggerCode).filter(Boolean))];
+        if (clean.length) return clean;
+      }
+      const s = Number(hh?.jiggerSmallOz || 0.75);
+      const l = Number(hh?.jiggerLargeOz || 1.5);
+      return [normalizeJiggerCode(`${s}-${l}`) || '0.75-1.5'];
+    }
+
+    function formatJiggerLabel(code) {
+      const [s, l] = String(code || '0.75-1.5').split('-').map(Number);
+      return `${s} oz / ${l} oz`;
+    }
+
+    // --- HOUSEHOLD ROSTER & ROLE HELPERS (OWNER / MEMBER / GUEST) ---
+    function getNormalizedRoster(hh = state.household) {
+      if (!hh) return [];
+      const list = [];
+      const seenKey = new Set();
+
+      const addEntry = (entry) => {
+        const name = String(entry.name || '').trim();
+        const email = String(entry.email || '').trim().toLowerCase();
+        const uid = String(entry.uid || '').trim();
+        const key = uid ? `u:${uid}` : (email ? `e:${email}` : `n:${name.toLowerCase()}`);
+        if (!name && !email && !uid) return;
+        if (seenKey.has(key)) return;
+        // Also deduplicate by name if an existing entry has same name and no conflicting uid
+        const existingByName = name && list.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (existingByName) {
+          if (uid && !existingByName.uid) existingByName.uid = uid;
+          if (email && !existingByName.email) existingByName.email = email;
+          return;
+        }
+        seenKey.add(key);
+        list.push({
+          uid,
+          email,
+          name: name || email.split('@')[0] || 'Member',
+          role: entry.role || 'member',
+          addedAt: entry.addedAt || ''
+        });
+      };
+
+      // Explicit roster array first
+      if (Array.isArray(hh.roster)) {
+        hh.roster.forEach(r => addEntry({
+          ...r,
+          role: (r.uid && r.uid === hh.ownerUid) ? 'owner' : (r.role || 'member')
+        }));
+      }
+
+      // Ensure owner is always represented
+      if (hh.ownerUid && !list.some(r => r.uid === hh.ownerUid)) {
+        const ownerName = (state.authUser?.uid === hh.ownerUid && state.userProfile?.displayName)
+          ? state.userProfile.displayName
+          : (hh.memberNames?.[0] || 'Owner');
+        const ownerEmail = (state.authUser?.uid === hh.ownerUid) ? (state.authUser?.email || '') : '';
+        addEntry({ uid: hh.ownerUid, email: ownerEmail, name: ownerName, role: 'owner' });
+      }
+
+      // Backfill legacy memberNames & members
+      (hh.memberNames || []).forEach(n => addEntry({ name: n, role: 'member' }));
+      (hh.members || []).forEach(m => addEntry({ name: typeof m === 'string' ? m : m?.name, role: 'member' }));
+      (hh.guestNames || []).forEach(n => addEntry({ name: n, role: 'guest' }));
+
+      const roleOrder = { owner: 0, member: 1, guest: 2 };
+      list.sort((a, b) => (roleOrder[a.role] ?? 1) - (roleOrder[b.role] ?? 1) || a.name.localeCompare(b.name));
+      return list;
+    }
+
+    function getCurrentUserRole(hh = state.household) {
+      if (!hh || !state.authUser) return 'member';
+      const uid = state.authUser.uid;
+      const email = (state.authUser.email || '').toLowerCase();
+      if (hh.ownerUid === uid) return 'owner';
+
+      const roster = getNormalizedRoster(hh);
+      const match = roster.find(r => (r.uid && r.uid === uid) || (email && r.email && r.email === email));
+      if (match) return match.role === 'owner' ? 'owner' : (match.role === 'guest' ? 'guest' : 'member');
+
+      if ((hh.memberUids || []).includes(uid)) return 'member';
+      if ((hh.guestUids || []).includes(uid)) return 'guest';
+
+      const saved = (state.userProfile?.households || []).find(h => h.id === state.householdId);
+      if (saved?.role) return saved.role;
+      return 'member';
+    }
+
+    function isGuestMode() {
+      return getCurrentUserRole() === 'guest';
+    }
+
+    // Collect household members & registered guests (optionally including historical non-registered log names for Log Pour)
+    function getKnownPeople(includeUnregisteredLogNames = false) {
       const members = [];
       const guests = [];
       const seen = new Set();
@@ -1090,24 +1311,39 @@
         guests.push(clean);
       };
 
-      // Current logged-in user first
-      if (state.userProfile?.displayName) addMember(state.userProfile.displayName);
-
-      // Stored household memberNames (new format) & legacy members[] array
-      (state.household?.memberNames || []).forEach(addMember);
-      (state.household?.members || []).forEach(m => addMember(typeof m === 'string' ? m : m?.name));
-
-      // People from saved taste profiles
-      Object.values(state.tasteProfiles || {}).forEach(p => {
-        if (p?.personName) addGuest(p.personName);
+      const roster = getNormalizedRoster();
+      roster.forEach(r => {
+        if (r.role === 'guest') addGuest(r.name);
+        else addMember(r.name);
       });
 
-      // People logged in drink history
-      (state.drinkLogs || []).forEach(l => {
-        if (l.forPerson) addGuest(l.forPerson);
-      });
+      // Ensure signed-in user is present in their proper bucket
+      if (state.userProfile?.displayName) {
+        if (isGuestMode()) addGuest(state.userProfile.displayName);
+        else addMember(state.userProfile.displayName);
+      }
+
+      if (includeUnregisteredLogNames) {
+        (state.drinkLogs || []).forEach(l => {
+          if (l.forPerson) addGuest(l.forPerson);
+        });
+      }
 
       return { members, guests, all: [...members, ...guests] };
+    }
+
+    async function upsertUserHouseholdMembership(hid, name, role = 'member', setAsActive = true) {
+      if (!state.authUser) return;
+      const existing = Array.isArray(state.userProfile?.households) ? [...state.userProfile.households] : [];
+      const idx = existing.findIndex(h => h.id === hid);
+      const entry = { id: hid, name: name || hid, role };
+      if (idx >= 0) existing[idx] = { ...existing[idx], ...entry };
+      else existing.push(entry);
+
+      const patch = { households: existing, updatedAt: new Date().toISOString() };
+      if (setAsActive) patch.householdId = hid;
+      await setDoc(doc(db, 'homebar_users', state.authUser.uid), patch, { merge: true });
+      state.userProfile = { ...(state.userProfile || {}), ...patch };
     }
 
     // HYBRID AUTO-EXPIRY LOCAL RULESET
@@ -1407,7 +1643,23 @@
           ? ing.matchAny.map(k => k.toLowerCase())
           : [String(ing.name || '').toLowerCase().replace(/\(.*?\)/g, '').trim()];
 
-        const exactFound = keywords.some(kw => {
+        // Interchangeable fresh citrus <-> citrus juice matching (Fresh Lemons <-> Lemon Juice, Fresh Limes <-> Lime Juice)
+        const ingNameLower = String(ing.name || '').toLowerCase();
+        const isLemonCitrusIng = /\blemon(s)?(\s+juice)?\b/.test(ingNameLower)
+          && !/\b(limoncello|bitters|vodka|gin|rum|whiskey|liqueur|curd|lemonade|thyme|basil|verbena|grass)\b/.test(ingNameLower);
+        const isLimeCitrusIng = /\blime(s)?(\s+juice)?\b/.test(ingNameLower)
+          && !/\b(bitters|vodka|gin|rum|tequila|liqueur|limeade|leaf|leaves)\b/.test(ingNameLower);
+
+        const hasLemonInStock = isLemonCitrusIng && inStockItems.some(i => {
+          const nm = `${i.name || ''} ${i.notes || ''}`.toLowerCase();
+          return /\blemon(s)?\b/.test(nm) && !/\b(limoncello|bitters|vodka|gin|rum|whiskey|liqueur|lemonade)\b/.test(nm);
+        });
+        const hasLimeInStock = isLimeCitrusIng && inStockItems.some(i => {
+          const nm = `${i.name || ''} ${i.notes || ''}`.toLowerCase();
+          return /\blime(s)?\b/.test(nm) && !/\b(bitters|vodka|gin|rum|tequila|liqueur|limeade)\b/.test(nm);
+        });
+
+        const exactFound = hasLemonInStock || hasLimeInStock || keywords.some(kw => {
           if (!kw) return false;
           if (stockText.some(st => st.includes(kw))) return true;
           const parts = kw.split(/\s+/).filter(w => w.length >= 4 && !['fresh', 'juice', 'syrup', 'bitters', 'sweet', 'spiced', 'small', 'large', 'splash'].includes(w));
@@ -1488,19 +1740,26 @@
     // =========================================================================
     const EMAIL_LINK_STORAGE_KEY = 'hb_emailForSignIn';
     const INVITE_HH_STORAGE_KEY = 'hb_pendingInviteHousehold';
+    const INVITE_ROLE_STORAGE_KEY = 'hb_pendingInviteRole';
     let authFlowBusy = false;
     let lastRequestedEmail = '';
 
     function captureUrlInviteParam() {
       const params = new URLSearchParams(window.location.search);
       const inv = params.get('invite');
+      const role = params.get('role');
       if (inv) {
         const clean = slugify(inv);
+        const cleanRole = role === 'guest' ? 'guest' : 'member';
         window.localStorage.setItem(INVITE_HH_STORAGE_KEY, clean);
+        window.localStorage.setItem(INVITE_ROLE_STORAGE_KEY, cleanRole);
         state.pendingInviteHouseholdId = clean;
+        state.pendingInviteRole = cleanRole;
       } else {
         const saved = window.localStorage.getItem(INVITE_HH_STORAGE_KEY);
+        const savedRole = window.localStorage.getItem(INVITE_ROLE_STORAGE_KEY);
         if (saved) state.pendingInviteHouseholdId = saved;
+        if (savedRole) state.pendingInviteRole = savedRole === 'guest' ? 'guest' : 'member';
       }
       updateAuthInviteBanner();
     }
@@ -1509,17 +1768,18 @@
       const banner = $('auth-invite-banner');
       if (!banner) return;
       if (state.pendingInviteHouseholdId) {
-        $('auth-invite-detail').textContent = `Sign in with your email below to join "${state.pendingInviteHouseholdName || state.pendingInviteHouseholdId}" automatically.`;
+        const roleLabel = state.pendingInviteRole === 'guest' ? 'as a Guest' : 'as a Member';
+        $('auth-invite-detail').textContent = `Sign in with your email below to join "${state.pendingInviteHouseholdName || state.pendingInviteHouseholdId}" ${roleLabel}.`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
       }
     }
 
-    function getActionCodeSettings(inviteHouseholdId = '') {
+    function getActionCodeSettings(inviteHouseholdId = '', role = 'member') {
       const base = window.location.origin + window.location.pathname;
       const targetUrl = inviteHouseholdId
-        ? `${base}?invite=${encodeURIComponent(inviteHouseholdId)}`
+        ? `${base}?invite=${encodeURIComponent(inviteHouseholdId)}&role=${encodeURIComponent(role === 'guest' ? 'guest' : 'member')}`
         : base;
       return { url: targetUrl, handleCodeInApp: true };
     }
@@ -1558,7 +1818,7 @@
       const cleanEmail = String(email || '').trim();
       if (!cleanEmail) return;
       $('auth-error').classList.add('hidden');
-      await sendSignInLinkToEmail(auth, cleanEmail, getActionCodeSettings(state.pendingInviteHouseholdId || ''));
+      await sendSignInLinkToEmail(auth, cleanEmail, getActionCodeSettings(state.pendingInviteHouseholdId || '', state.pendingInviteRole || 'member'));
       window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, cleanEmail);
       lastRequestedEmail = cleanEmail;
       $('sent-email-display').textContent = cleanEmail;
@@ -1570,12 +1830,13 @@
       isInviteJoin: false,
       inviteHouseholdId: '',
       inviteHouseholdName: '',
+      inviteRole: 'member',
       step: 'name', // 'name' | 'household' | 'tools' | 'stock_choice' | 'stock_spirits' | 'stock_mixers' | 'recipes'
       displayName: '',
       mode: 'create', // 'create' | 'join'
       householdName: '',
       joinCode: '',
-      jiggerSize: '0.75-1.5',
+      jiggers: new Set(['0.75-1.5']),
       barTools: new Set(['shaker', 'hawthorne', 'barspoon']),
       stockChoice: 'pick', // 'scan' | 'pick' | 'skip'
       selectedSpirits: new Set(),
@@ -1583,16 +1844,17 @@
       loadRecipes: true
     };
 
-    function initWizard({ isInviteJoin = false, inviteHouseholdId = '', inviteHouseholdName = '', defaultName = '' } = {}) {
+    function initWizard({ isInviteJoin = false, inviteHouseholdId = '', inviteHouseholdName = '', inviteRole = 'member', defaultName = '' } = {}) {
       wizard.isInviteJoin = isInviteJoin;
       wizard.inviteHouseholdId = inviteHouseholdId;
       wizard.inviteHouseholdName = inviteHouseholdName;
+      wizard.inviteRole = inviteRole === 'guest' ? 'guest' : 'member';
       wizard.step = 'name';
       wizard.displayName = defaultName;
       wizard.mode = isInviteJoin ? 'join' : 'create';
       wizard.householdName = '';
       wizard.joinCode = inviteHouseholdId || '';
-      wizard.jiggerSize = '0.75-1.5';
+      wizard.jiggers = new Set(['0.75-1.5']);
       wizard.barTools = new Set(['shaker', 'hawthorne', 'barspoon']);
       wizard.stockChoice = 'pick';
       wizard.selectedSpirits = new Set();
@@ -1719,16 +1981,16 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Jigger Size</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-wiz-jigger="0.75-1.5" class="p-3 rounded-xl border text-left transition ${wizard.jiggerSize === '0.75-1.5' ? 'bg-amber-500/15 border-amber-500 text-bar-cream' : 'bg-bar-bg border-bar-border text-bar-muted'}">
-                  <p class="text-xs font-bold">0.75 oz / 1.5 oz</p>
-                  <p class="text-[11px] opacity-80">Standard double jigger</p>
-                </button>
-                <button type="button" data-wiz-jigger="1.0-2.0" class="p-3 rounded-xl border text-left transition ${wizard.jiggerSize === '1.0-2.0' ? 'bg-amber-500/15 border-amber-500 text-bar-cream' : 'bg-bar-bg border-bar-border text-bar-muted'}">
-                  <p class="text-xs font-bold">1.0 oz / 2.0 oz</p>
-                  <p class="text-[11px] opacity-80">Japanese / large jigger</p>
-                </button>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-bar-muted mb-1.5">Jiggers Owned (Select All That Apply)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                ${JIGGER_PRESETS.map(j => {
+                  const active = wizard.jiggers.has(j.id);
+                  return `
+                    <button type="button" data-wiz-jigger="${j.id}" class="p-2.5 rounded-xl border text-left transition ${active ? 'bg-amber-500/15 border-amber-500 text-bar-cream' : 'bg-bar-bg border-bar-border text-bar-muted'}">
+                      <p class="text-xs font-bold">${active ? '✓ ' : ''}${esc(j.label)}</p>
+                      <p class="text-[10px] opacity-80">${esc(j.desc)}</p>
+                    </button>`;
+                }).join('')}
               </div>
             </div>
 
@@ -1748,7 +2010,12 @@
           </div>`;
 
         box.querySelectorAll('[data-wiz-jigger]').forEach(btn => {
-          btn.addEventListener('click', () => { wizard.jiggerSize = btn.dataset.wizJigger; renderWizardStep(); });
+          btn.addEventListener('click', () => {
+            const jid = btn.dataset.wizJigger;
+            if (wizard.jiggers.has(jid) && wizard.jiggers.size > 1) wizard.jiggers.delete(jid);
+            else wizard.jiggers.add(jid);
+            renderWizardStep();
+          });
         });
         box.querySelectorAll('[data-wiz-tool]').forEach(chk => {
           chk.addEventListener('change', (e) => {
@@ -1871,6 +2138,45 @@
       }
     }
 
+    async function joinHouseholdWithRole(code, displayName, role = 'member') {
+      const hid = slugify(code);
+      const hRef = doc(db, 'homebar_households', hid);
+      const snap = await getDoc(hRef);
+      if (!snap.exists()) return null;
+
+      const hhData = snap.data();
+      const email = (state.authUser?.email || '').toLowerCase();
+      const uid = state.authUser.uid;
+      const now = new Date().toISOString();
+
+      // Determine effective role (never downgrade owner or existing member to guest accidentally)
+      let effectiveRole = role === 'guest' ? 'guest' : 'member';
+      if (hhData.ownerUid === uid) effectiveRole = 'owner';
+      else if ((hhData.memberUids || []).includes(uid) && role !== 'guest') effectiveRole = 'member';
+
+      const roster = getNormalizedRoster(hhData);
+      const idx = roster.findIndex(r => (r.uid && r.uid === uid) || (email && r.email && r.email === email) || r.name.toLowerCase() === displayName.toLowerCase());
+      const nextEntry = { uid, email, name: displayName, role: effectiveRole, addedAt: now };
+      if (idx >= 0) {
+        roster[idx] = { ...roster[idx], ...nextEntry, role: roster[idx].role === 'owner' ? 'owner' : effectiveRole };
+      } else {
+        roster.push(nextEntry);
+      }
+
+      const memberNames = roster.filter(r => r.role !== 'guest').map(r => r.name);
+      const guestNames = roster.filter(r => r.role === 'guest').map(r => r.name);
+      const patch = { roster, memberNames, guestNames };
+      if (effectiveRole === 'guest') {
+        patch.guestUids = arrayUnion(uid);
+      } else {
+        patch.memberUids = arrayUnion(uid);
+      }
+      await updateDoc(hRef, patch).catch(() => {});
+
+      await upsertUserHouseholdMembership(hid, hhData.name || hid, effectiveRole, true);
+      return { hid, name: hhData.name || hid, role: effectiveRole };
+    }
+
     async function completeWizard() {
       const nextBtn = $('wizard-btn-next');
       nextBtn.disabled = true;
@@ -1884,38 +2190,34 @@
         // PATH A: Join existing household (via invite link OR manual code)
         if (wizard.isInviteJoin || wizard.mode === 'join') {
           const code = slugify(wizard.isInviteJoin ? wizard.inviteHouseholdId : wizard.joinCode);
-          const hRef = doc(db, 'homebar_households', code);
-          const snap = await getDoc(hRef);
-          if (!snap.exists()) {
+          const roleToUse = wizard.isInviteJoin ? wizard.inviteRole : 'member';
+          const joined = await joinHouseholdWithRole(code, displayName, roleToUse);
+          if (!joined) {
             showToast(`No household found for code "${code}". Check spelling and try again.`);
             return;
           }
 
-          await updateDoc(hRef, {
-            memberUids: arrayUnion(state.authUser.uid),
-            memberNames: arrayUnion(displayName)
-          }).catch(() => {});
-
           const updatedUser = {
             email: state.authUser.email || '',
             displayName,
-            householdId: code,
+            householdId: joined.hid,
             onboardingComplete: true,
             updatedAt: now
           };
           await setDoc(doc(db, 'homebar_users', state.authUser.uid), updatedUser, { merge: true });
           state.userProfile = { ...state.userProfile, ...updatedUser };
 
-          // Clear pending invite storage
           window.localStorage.removeItem(INVITE_HH_STORAGE_KEY);
+          window.localStorage.removeItem(INVITE_ROLE_STORAGE_KEY);
           state.pendingInviteHouseholdId = '';
           state.pendingInviteHouseholdName = '';
+          state.pendingInviteRole = 'member';
           if (state.authUser.email) {
             deleteDoc(doc(db, 'homebar_invites', state.authUser.email.toLowerCase())).catch(() => {});
           }
 
-          await connectHousehold(code);
-          showToast(`Welcome to ${snap.data().name || code}, ${displayName}! 🥃`);
+          await connectHousehold(joined.hid);
+          showToast(`Welcome to ${joined.name}${joined.role === 'guest' ? ' (Guest)' : ''}, ${displayName}! 🥃`);
           return;
         }
 
@@ -1926,7 +2228,8 @@
           hid = `${hid}-${randomCodeSuffix()}`;
         }
 
-        const [smallOz, largeOz] = wizard.jiggerSize.split('-').map(Number);
+        const jiggers = wizard.jiggers.size ? [...wizard.jiggers] : ['0.75-1.5'];
+        const [smallOz, largeOz] = jiggers[0].split('-').map(Number);
 
         await setDoc(doc(db, 'homebar_households', hid), {
           name: hhName,
@@ -1934,7 +2237,11 @@
           ownerUid: state.authUser.uid,
           memberUids: [state.authUser.uid],
           memberNames: [displayName],
+          guestUids: [],
+          guestNames: [],
+          roster: [{ uid: state.authUser.uid, email: (state.authUser.email || '').toLowerCase(), name: displayName, role: 'owner', addedAt: now }],
           geminiModel: 'gemini-helium',
+          jiggers,
           jiggerSmallOz: smallOz || 0.75,
           jiggerLargeOz: largeOz || 1.5,
           barTools: [...wizard.barTools],
@@ -1992,10 +2299,13 @@
 
         await batch.commit();
 
+        const existingHH = Array.isArray(state.userProfile?.households) ? [...state.userProfile.households] : [];
+        if (!existingHH.some(h => h.id === hid)) existingHH.push({ id: hid, name: hhName, role: 'owner' });
         const updatedUser = {
           email: state.authUser.email || '',
           displayName,
           householdId: hid,
+          households: existingHH,
           onboardingComplete: true,
           updatedAt: now
         };
@@ -2038,14 +2348,17 @@
     async function resolvePendingHouseholdInvite(firebaseUser) {
       let inviteHid = state.pendingInviteHouseholdId || window.localStorage.getItem(INVITE_HH_STORAGE_KEY) || '';
       let inviteName = '';
+      let inviteRole = state.pendingInviteRole || window.localStorage.getItem(INVITE_ROLE_STORAGE_KEY) || 'member';
+      let invitedPersonName = '';
 
-      // Also check Firestore homebar_invites/{email}
       if (firebaseUser?.email) {
         try {
           const invSnap = await getDoc(doc(db, 'homebar_invites', firebaseUser.email.toLowerCase()));
           if (invSnap.exists() && invSnap.data()?.householdId) {
             inviteHid = invSnap.data().householdId;
             inviteName = invSnap.data().householdName || '';
+            inviteRole = invSnap.data().role === 'guest' ? 'guest' : 'member';
+            invitedPersonName = invSnap.data().guestName || '';
           }
         } catch (err) {
           console.warn('Invite lookup skipped:', err.message);
@@ -2057,7 +2370,12 @@
       try {
         const hSnap = await getDoc(doc(db, 'homebar_households', slugify(inviteHid)));
         if (hSnap.exists()) {
-          return { householdId: slugify(inviteHid), householdName: hSnap.data()?.name || inviteName || inviteHid };
+          return {
+            householdId: slugify(inviteHid),
+            householdName: hSnap.data()?.name || inviteName || inviteHid,
+            role: inviteRole === 'guest' ? 'guest' : 'member',
+            invitedPersonName
+          };
         }
       } catch {}
       return null;
@@ -2089,6 +2407,7 @@
             email: firebaseUser.email || '',
             displayName: '',
             householdId: '',
+            households: [],
             onboardingComplete: false,
             createdAt: new Date().toISOString()
           };
@@ -2102,35 +2421,37 @@
         const pendingInvite = await resolvePendingHouseholdInvite(firebaseUser);
 
         if (pendingInvite) {
-          // If the user already has a saved displayName, auto-join immediately without even asking
           if (state.userProfile.displayName && state.userProfile.onboardingComplete) {
-            const hRef = doc(db, 'homebar_households', pendingInvite.householdId);
-            await updateDoc(hRef, {
-              memberUids: arrayUnion(firebaseUser.uid),
-              memberNames: arrayUnion(state.userProfile.displayName)
-            }).catch(() => {});
-            await updateDoc(userRef, { householdId: pendingInvite.householdId });
-            state.userProfile.householdId = pendingInvite.householdId;
+            await joinHouseholdWithRole(pendingInvite.householdId, state.userProfile.displayName, pendingInvite.role);
             window.localStorage.removeItem(INVITE_HH_STORAGE_KEY);
+            window.localStorage.removeItem(INVITE_ROLE_STORAGE_KEY);
             state.pendingInviteHouseholdId = '';
+            state.pendingInviteRole = 'member';
             if (firebaseUser.email) deleteDoc(doc(db, 'homebar_invites', firebaseUser.email.toLowerCase())).catch(() => {});
             await connectHousehold(pendingInvite.householdId);
-            showToast(`Joined ${pendingInvite.householdName}! 🥃`);
+            showToast(`Joined ${pendingInvite.householdName}${pendingInvite.role === 'guest' ? ' as Guest' : ''}! 🥃`);
             return;
           }
 
-          // First-time invited user -> skip all bar/tool questions, JUST capture their name!
+          // First-time invited user -> skip bar/tool setup, just capture their name
           initWizard({
             isInviteJoin: true,
             inviteHouseholdId: pendingInvite.householdId,
             inviteHouseholdName: pendingInvite.householdName,
-            defaultName: state.userProfile.displayName || ''
+            inviteRole: pendingInvite.role,
+            defaultName: state.userProfile.displayName || pendingInvite.invitedPersonName || ''
           });
           showScreen('intake-screen');
           return;
         }
 
         if (!state.userProfile.householdId) {
+          const firstHH = (state.userProfile.households || [])[0]?.id;
+          if (firstHH) {
+            state.userProfile.householdId = firstHH;
+            await connectHousehold(firstHH);
+            return;
+          }
           initWizard({
             isInviteJoin: false,
             defaultName: state.userProfile.displayName || ''
@@ -2160,23 +2481,45 @@
         return;
       }
 
-      // Ensure current user's name is listed in household memberNames
+      const initialData = snap.data();
+      state.householdId = hid;
+      state.household = initialData;
+      state.chatMessages = [];
+      state.customJiggers = [];
+
+      // Keep user's multi-household membership list synced
+      const myRole = getCurrentUserRole(initialData);
+      await upsertUserHouseholdMembership(hid, initialData.name || hid, myRole, true).catch(() => {});
+
+      // Ensure current user is linked cleanly on household roster (without elevating guest to member)
       if (state.userProfile?.displayName) {
-        const currentNames = snap.data()?.memberNames || [];
-        if (!currentNames.some(n => String(n).toLowerCase() === state.userProfile.displayName.toLowerCase())) {
-          updateDoc(hRef, {
-            memberUids: arrayUnion(state.authUser.uid),
-            memberNames: arrayUnion(state.userProfile.displayName)
-          }).catch(() => {});
+        const roster = getNormalizedRoster(initialData);
+        const uid = state.authUser.uid;
+        const email = (state.authUser.email || '').toLowerCase();
+        const found = roster.find(r => (r.uid && r.uid === uid) || (email && r.email && r.email === email));
+        if (!found) {
+          roster.push({ uid, email, name: state.userProfile.displayName, role: myRole, addedAt: new Date().toISOString() });
+          const patch = {
+            roster,
+            memberNames: roster.filter(r => r.role !== 'guest').map(r => r.name),
+            guestNames: roster.filter(r => r.role === 'guest').map(r => r.name)
+          };
+          if (myRole === 'guest') patch.guestUids = arrayUnion(uid);
+          else patch.memberUids = arrayUnion(uid);
+          updateDoc(hRef, patch).catch(() => {});
         }
       }
 
-      state.householdId = hid;
       showScreen('app-shell');
+      applyRolePermissions();
+
+      // If guest landed on grocery tab, bounce to inventory
+      if (isGuestMode() && state.activeTab === 'grocery') switchTab('inventory');
 
       state.unsubs.push(onSnapshot(hRef, (d) => {
         if (!d.exists()) return;
         state.household = d.data();
+        applyRolePermissions();
         renderHeader();
         renderSettingsTab();
         renderAiControls();
@@ -2217,6 +2560,45 @@
         renderHistoryTab();
         renderAiControls();
       }));
+    }
+
+    function applyRolePermissions() {
+      const guest = isGuestMode();
+
+      // Header role badge
+      const badge = $('header-role-badge');
+      if (badge) badge.classList.toggle('hidden', !guest);
+
+      // Bottom nav: hide Grocery tab & adjust grid to 4 cols for Guests
+      const navGrocery = $('nav-btn-grocery');
+      const navGrid = $('bottom-nav-grid');
+      if (navGrocery) navGrocery.classList.toggle('hidden', guest);
+      if (navGrid) {
+        navGrid.classList.toggle('grid-cols-4', guest);
+        navGrid.classList.toggle('grid-cols-5', !guest);
+      }
+
+      // Inventory & Recipes host-only action buttons
+      if ($('inv-action-btns')) $('inv-action-btns').classList.toggle('hidden', guest);
+      if ($('rec-action-btns')) $('rec-action-btns').classList.toggle('hidden', guest);
+
+      // History/Taste host-only controls
+      if ($('btn-log-drink')) $('btn-log-drink').classList.toggle('hidden', guest);
+      if ($('taste-scope-wrap')) $('taste-scope-wrap').classList.toggle('hidden', guest);
+      if ($('taste-baseline-card')) $('taste-baseline-card').classList.toggle('hidden', guest);
+      if ($('taste-action-row')) $('taste-action-row').classList.toggle('hidden', guest);
+      if ($('history-person-filter')) $('history-person-filter').classList.toggle('hidden', guest);
+
+      // Settings: Guests only see General (Account, Appearance, Switch Household)
+      if ($('settings-subtab-bar')) $('settings-subtab-bar').classList.toggle('hidden', guest);
+      if ($('set-host-general-cards')) $('set-host-general-cards').classList.toggle('hidden', guest);
+      if ($('set-guest-hh-card')) $('set-guest-hh-card').classList.toggle('hidden', !guest);
+      if (guest && state.settingsSubTab !== 'general') {
+        state.settingsSubTab = 'general';
+        $('settings-sub-general').classList.remove('hidden');
+        $('settings-sub-sharing').classList.add('hidden');
+      }
+      if (guest && state.activeTab === 'grocery') switchTab('inventory');
     }
 
     // =========================================================================
@@ -2353,12 +2735,13 @@
                   item.purchaseDate ? `Bought ${formatShortDate(item.purchaseDate)} (${ownedDays}d)` :
                   item.needsFridgeAfterOpen ? '❄️ Fridge once opened' : 'Shelf-stable'}
               </span>
+              ${isGuestMode() ? '' : `
               <div class="flex items-center gap-1.5 shrink-0 ml-auto">
                 ${item.status !== 'empty' ? `<button data-action="log-pour" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 font-semibold">${isWineItem(item) ? '🍷 Pour' : '🥃 Pour'}</button>` : ''}
                 ${item.status === 'unopened' ? `<button data-action="crack" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-semibold">Crack</button>` : ''}
                 ${item.status !== 'empty' ? `<button data-action="empty" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-bar-muted hover:text-rose-300 font-semibold">Empty</button>` : `<button data-action="restock-item" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-semibold">+ Grocery</button>`}
                 <button data-action="edit-inv" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-bar-cream font-semibold">Edit</button>
-              </div>
+              </div>`}
             </div>
           </article>`;
       }).join('');
@@ -2454,10 +2837,11 @@
                   ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Ready</span>'
                   : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">${storeLabel} (${avail.missingCount})</span>`
                 }
+                ${isGuestMode() ? (recipe.favorite ? '<span class="text-xs">❤️</span>' : '') : `
                 <button type="button" data-toggle-fav="${esc(recipe.id)}" title="${recipe.favorite ? 'Remove favorite' : 'Favorite recipe'}"
                   class="w-7 h-7 rounded-lg flex items-center justify-center transition ${recipe.favorite ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40' : 'bg-bar-elevated text-bar-muted hover:text-rose-300 border border-bar-border'}">
                   ${recipe.favorite ? '❤️' : '🤍'}
-                </button>
+                </button>`}
               </div>
             </div>
             ${recipe.tagline ? `<p class="text-xs text-bar-muted mt-1.5 line-clamp-2">${esc(recipe.tagline)}</p>` : ''}
@@ -2489,16 +2873,19 @@
           : 'ai-mode-btn py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
       });
 
-      // Populate Taste Profile person dropdown
-      const { all } = getKnownPeople();
+      // Populate Taste Profile person dropdown (Guests only see their own profile)
+      const guest = isGuestMode();
+      const myName = state.userProfile?.displayName || '';
+      const peopleList = guest ? (myName ? [myName] : []) : getKnownPeople(false).all;
       const sel = $('ai-person-select');
-      const prev = state.aiPerson || sel.value || '';
+      const prev = state.aiPerson || sel.value || (guest ? myName : '');
       sel.innerHTML = `<option value="">General / No Specific Profile</option>` +
-        all.map(name => {
+        peopleList.map(name => {
           const hasProfile = !!state.tasteProfiles[slugify(name)];
           return `<option value="${esc(name)}">${esc(name)}${hasProfile ? ' ✨' : ''}</option>`;
         }).join('');
-      if (all.includes(prev)) { sel.value = prev; state.aiPerson = prev; }
+      if (peopleList.includes(prev)) { sel.value = prev; state.aiPerson = prev; }
+      else { sel.value = ''; state.aiPerson = ''; }
 
       // Missing ingredients panel only relevant for Drinks mode
       const isWine = state.aiMode === 'wine';
@@ -2581,13 +2968,14 @@
                   </div>
                   ${w.tastingNotes ? `<p class="text-xs text-bar-cream/90">${esc(w.tastingNotes)}</p>` : ''}
                   ${w.whyItFits ? `<p class="text-[11px] text-amber-200/85 italic">${esc(w.whyItFits)}</p>` : ''}
+                  ${isGuestMode() ? '' : `
                   <div class="flex flex-wrap gap-2 pt-1">
                     ${onList
                       ? '<span class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-semibold">✓ On Grocery List</span>'
                       : `<button type="button" data-ai-add-wine="${idx}:${wIdx}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">🛒 Add Bottle to Grocery List</button>`
                     }
                     <button type="button" data-ai-log-wine="${idx}:${wIdx}" class="px-3 py-1.5 rounded-lg bg-bar-card border border-bar-border hover:border-amber-500/40 text-bar-cream font-semibold text-xs">Log This Wine</button>
-                  </div>
+                  </div>`}
                 </div>`;
             }).join('')}
             ${(msg.recipes || []).map((r, rIdx) => `
@@ -2610,7 +2998,7 @@
                       <span class="${ing.inStock === false ? 'text-rose-300 font-semibold' : 'text-bar-cream'}">
                         ${ing.inStock === false ? '🛒 ' : '• '}<strong>${esc(ing.amount || '')} ${esc(ing.unit || '')}</strong> ${esc(ing.name)}
                       </span>
-                      ${ing.inStock === false
+                      ${(!isGuestMode() && ing.inStock === false)
                         ? (onList
                             ? '<span class="text-[10px] text-emerald-300 font-semibold shrink-0">✓ On Grocery List</span>'
                             : `<button type="button" data-ai-add-one="${esc(ing.name)}" data-ai-recipe-name="${esc(r.name)}" class="shrink-0 px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-[10px] text-rose-200 font-semibold">+ Grocery</button>`)
@@ -2622,6 +3010,7 @@
                 ${r.garnish ? `<p class="text-xs text-bar-muted"><strong class="text-bar-cream">Garnish:</strong> ${esc(r.garnish)}</p>` : ''}
                 ${r.instructions ? `<p class="text-xs text-bar-muted"><strong class="text-bar-cream">Method:</strong> ${esc(r.instructions)}</p>` : ''}
                 ${r.whyItFits ? `<p class="text-[11px] text-amber-200/80 italic">${esc(r.whyItFits)}</p>` : ''}
+                ${isGuestMode() ? '' : `
                 <div class="flex flex-wrap gap-2 pt-1">
                   <button data-ai-save="${idx}:${rIdx}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save to Recipes</button>
                   <button data-ai-log="${idx}:${rIdx}" class="px-3 py-1.5 rounded-lg bg-bar-card border border-bar-border hover:border-amber-500/40 text-bar-cream font-semibold text-xs">Log This Pour</button>
@@ -2629,7 +3018,7 @@
                     ? `<button data-ai-restock="${idx}:${rIdx}" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 hover:bg-rose-500/25 text-rose-200 font-semibold text-xs">🛒 Add All Missing to Grocery List</button>`
                     : ''
                   }
-                </div>
+                </div>`}
               </div>
             `).join('')}
           </div>`;
@@ -2692,28 +3081,51 @@
       }).join('');
     }
 
-    // --- TAB 5: HISTORY / TASTE & FLAVOR PROFILE GENERATOR ---
+    // --- TAB 5: HISTORY / TASTE (2 SUBPAGES: FLAVOR PROFILE | POUR HISTORY) ---
     function renderHistoryTab() {
-      const { members, guests, all } = getKnownPeople();
+      const guest = isGuestMode();
+      const myName = state.userProfile?.displayName || '';
 
-      // Taste profile person dropdown
+      // Subpage radio toggle
+      document.querySelectorAll('.hist-subtab-btn').forEach(btn => {
+        const active = btn.dataset.histSubtab === state.historySubTab;
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.className = active
+          ? 'hist-subtab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
+          : 'hist-subtab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
+      });
+      $('history-sub-profile').classList.toggle('hidden', state.historySubTab !== 'profile');
+      $('history-sub-logs').classList.toggle('hidden', state.historySubTab !== 'logs');
+
+      // Members & Guests only (Guests locked strictly to themselves)
+      const { members, guests, all } = getKnownPeople(false);
       const tasteSel = $('taste-person-select');
-      const currentPerson = state.selectedTastePerson && all.includes(state.selectedTastePerson)
-        ? state.selectedTastePerson
-        : (all[0] || '');
-      state.selectedTastePerson = currentPerson;
 
-      if (!all.length) {
-        tasteSel.innerHTML = `<option value="">Add a person first…</option>`;
+      if (guest) {
+        state.selectedTastePerson = myName;
+        tasteSel.innerHTML = `<option value="${esc(myName)}">${esc(myName || 'You')} (Guest)</option>`;
+        tasteSel.disabled = true;
+        $('taste-profile-subtitle').textContent = 'Viewing your personal flavor profile for this household.';
       } else {
-        const memOpts = members.length
-          ? `<optgroup label="Household Members">${members.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`
-          : '';
-        const guestOpts = guests.length
-          ? `<optgroup label="Guests">${guests.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`
-          : '';
-        tasteSel.innerHTML = memOpts + guestOpts;
-        tasteSel.value = currentPerson;
+        tasteSel.disabled = false;
+        $('taste-profile-subtitle').textContent = 'Analyzes logged pours & starting notes for household members and guests.';
+        const currentPerson = state.selectedTastePerson && all.includes(state.selectedTastePerson)
+          ? state.selectedTastePerson
+          : (all[0] || '');
+        state.selectedTastePerson = currentPerson;
+
+        if (!all.length) {
+          tasteSel.innerHTML = `<option value="">No members or guests yet</option>`;
+        } else {
+          const memOpts = members.length
+            ? `<optgroup label="Household Members">${members.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`
+            : '';
+          const guestOpts = guests.length
+            ? `<optgroup label="Guests">${guests.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`
+            : '';
+          tasteSel.innerHTML = memOpts + guestOpts;
+          tasteSel.value = currentPerson;
+        }
       }
 
       // Taste scope toggle
@@ -2724,20 +3136,19 @@
           : 'taste-scope-btn py-1.5 rounded-lg text-[11px] font-bold text-bar-muted hover:text-bar-cream transition';
       });
 
-      // Render saved taste profile & baseline notes for selected person
       renderTasteProfileDisplay();
 
-      // History person filter dropdown
+      // History person filter dropdown (Host sees all people from roster + logs; Guest locked to self)
+      const histPeople = getKnownPeople(true).all;
       const histPersonSel = $('history-person-filter');
       histPersonSel.innerHTML = `<option value="all">All People</option>` +
-        all.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-      if (state.historyPersonFilter !== 'all' && !all.includes(state.historyPersonFilter)) {
+        histPeople.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      if (state.historyPersonFilter !== 'all' && !histPeople.includes(state.historyPersonFilter)) {
         state.historyPersonFilter = 'all';
       }
       histPersonSel.value = state.historyPersonFilter;
       $('history-type-filter').value = state.historyTypeFilter;
 
-      // History rating pills
       document.querySelectorAll('#history-rating-filters button').forEach(btn => {
         const active = btn.dataset.histRating === state.historyRatingFilter;
         btn.className = active
@@ -2746,14 +3157,21 @@
       });
 
       const logs = state.drinkLogs.filter(l => {
+        if (guest) {
+          const matchesMe = myName && (l.forPerson || '').toLowerCase() === myName.toLowerCase();
+          if (!matchesMe) return false;
+        } else if (state.historyPersonFilter !== 'all' && (l.forPerson || '').toLowerCase() !== state.historyPersonFilter.toLowerCase()) {
+          return false;
+        }
         if (state.historyRatingFilter !== 'all' && l.rating !== state.historyRatingFilter) return false;
         if (state.historyTypeFilter !== 'all' && (l.drinkType || 'drink') !== state.historyTypeFilter) return false;
-        if (state.historyPersonFilter !== 'all' && (l.forPerson || '').toLowerCase() !== state.historyPersonFilter.toLowerCase()) return false;
         return true;
       });
 
       if (!logs.length) {
-        $('history-list').innerHTML = `<div class="text-center py-10 text-sm text-bar-muted bg-bar-card border border-bar-border rounded-2xl">No pours match this filter yet. Tap <strong>+ Log Pour</strong> to record a cocktail or wine!</div>`;
+        $('history-list').innerHTML = guest
+          ? `<div class="text-center py-10 text-sm text-bar-muted bg-bar-card border border-bar-border rounded-2xl">No pours have been logged for you yet. Ask your host to log your drinks to build your history!</div>`
+          : `<div class="text-center py-10 text-sm text-bar-muted bg-bar-card border border-bar-border rounded-2xl">No pours match this filter yet. Tap <strong>+ Log Pour</strong> to record a cocktail or wine!</div>`;
         return;
       }
 
@@ -2783,35 +3201,43 @@
             ${l.bottlesUsed ? `<p class="text-xs text-amber-300/90"><strong>${isWine ? 'Producer / Varietal:' : 'Bottles:'}</strong> ${esc(Array.isArray(l.bottlesUsed) ? l.bottlesUsed.join(', ') : l.bottlesUsed)}</p>` : ''}
             ${l.notes ? `<p class="text-xs text-bar-cream/90"><strong>Feedback:</strong> ${esc(l.notes)}</p>` : ''}
             ${l.tweaks ? `<p class="text-xs text-bar-muted"><strong>Next time:</strong> ${esc(l.tweaks)}</p>` : ''}
+            ${guest ? '' : `
             <div class="flex justify-end gap-3 pt-1">
               <button data-edit-log="${esc(l.id)}" class="text-[11px] text-amber-400 hover:underline font-semibold">Edit</button>
               <button data-del-log="${esc(l.id)}" class="text-[11px] text-bar-muted hover:text-rose-300">Delete</button>
-            </div>
+            </div>`}
           </div>`;
       }).join('');
     }
 
     function renderTasteProfileDisplay() {
+      const guest = isGuestMode();
       const person = state.selectedTastePerson;
       const slug = person ? slugify(person) : '';
       const prof = slug ? state.tasteProfiles[slug] : null;
 
-      // Sync baseline textarea only if not currently focused by user
       const baselineEl = $('taste-baseline-input');
       if (baselineEl && document.activeElement !== baselineEl) {
         baselineEl.value = prof?.baselineNotes || '';
+        if (baselineEl.value) syncAutoExpand(baselineEl, false);
+        else resetAutoExpand(baselineEl);
       }
 
       const hasGenerated = !!(prof?.drinksProfile || prof?.wineProfile);
-      $('btn-refresh-profile').classList.toggle('hidden', !hasGenerated);
-      $('taste-refine-form').classList.toggle('hidden', !hasGenerated);
-      $('btn-generate-profile-label').textContent = hasGenerated
-        ? `Re-Generate ${person || ''}'s Profile`
-        : `Generate ${person ? person + "'s " : ''}Flavor Profile`;
+      const genBtn = $('btn-generate-profile');
+      const refBtn = $('btn-refresh-profile');
+      if (genBtn && refBtn) {
+        refBtn.classList.toggle('hidden', !hasGenerated);
+        genBtn.classList.toggle('col-span-2', !hasGenerated);
+        $('btn-generate-profile-label').textContent = hasGenerated
+          ? `Re-Generate`
+          : `Generate ${person ? person + "'s " : ''}Profile`;
+      }
+      $('taste-refine-form').classList.toggle('hidden', guest || !hasGenerated);
 
       const box = $('taste-profile-display');
       if (!person) {
-        box.innerHTML = `<p class="text-xs text-bar-muted">Add a person or log your first pour to generate a flavor profile.</p>`;
+        box.innerHTML = `<p class="text-xs text-bar-muted">Log a pour or invite household members & guests under Settings → Members & Sharing.</p>`;
         return;
       }
 
@@ -2821,7 +3247,10 @@
         box.innerHTML = `
           <div class="p-3.5 rounded-xl bg-bar-bg/70 border border-dashed border-bar-border text-xs text-bar-muted space-y-1">
             <p class="text-bar-cream font-semibold">No saved flavor profile for ${esc(person)} yet.</p>
-            <p>Found <strong>${personLogsCount}</strong> logged pour(s) for ${esc(person)}. Add any starting likes/dislikes above (optional) and tap <strong>Generate Flavor Profile</strong> to create separate Cocktail and Wine profiles.</p>
+            <p>${guest
+              ? `Found <strong>${personLogsCount}</strong> logged pour(s) for you. Once your host logs pours and generates your flavor profile, it will appear here.`
+              : `Found <strong>${personLogsCount}</strong> logged pour(s) for ${esc(person)}. Add optional baseline notes above and tap <strong>Generate Profile</strong>.`
+            }</p>
           </div>`;
         return;
       }
@@ -2858,7 +3287,7 @@
             </div>
             ${wp.recommendedBottles?.length ? `
               <div class="space-y-1.5">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Recommended Wine Bottles to Pick Up</p>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Recommended Wine Bottles</p>
                 <div class="space-y-1.5">
                   ${wp.recommendedBottles.map(b => {
                     const bName = typeof b === 'string' ? b : b.name;
@@ -2871,9 +3300,9 @@
                           <p class="font-bold text-bar-cream">${esc(bName)}${bPrice ? ` <span class="text-bar-muted font-normal">(${esc(bPrice)})</span>` : ''}</p>
                           ${bWhy ? `<p class="text-[11px] text-bar-muted mt-0.5">${esc(bWhy)}</p>` : ''}
                         </div>
-                        ${onList
+                        ${guest ? '' : (onList
                           ? '<span class="shrink-0 text-[10px] text-emerald-300 font-semibold pt-0.5">✓ On List</span>'
-                          : `<button type="button" data-taste-add-bottle="${esc(bName)}" data-taste-for="${esc(person)}" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold">+ Grocery</button>`
+                          : `<button type="button" data-taste-add-bottle="${esc(bName)}" data-taste-for="${esc(person)}" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold">+ Grocery</button>`)
                         }
                       </div>`;
                   }).join('')}
@@ -2920,32 +3349,93 @@
       box.innerHTML = html;
     }
 
-    // --- TAB 6: SETTINGS ---
+    // --- TAB 6: SETTINGS (General | Members & Sharing) ---
     function renderSettingsTab() {
       renderThemeButtons();
       if (!state.household) return;
+
+      // Subpage radio toggle
+      document.querySelectorAll('.settings-subtab-btn').forEach(btn => {
+        const active = btn.dataset.settingsSubtab === state.settingsSubTab;
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.className = active
+          ? 'settings-subtab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
+          : 'settings-subtab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
+      });
+      $('settings-sub-general').classList.toggle('hidden', state.settingsSubTab !== 'general');
+      $('settings-sub-sharing').classList.toggle('hidden', state.settingsSubTab !== 'sharing');
+
       $('set-account-email').textContent = state.authUser?.email || '';
       $('set-display-name').value = state.userProfile?.displayName || '';
       $('set-bar-name').value = state.household.name || 'Our Home Bar';
       $('set-invite-hh-name').textContent = state.household.name || 'your bar';
       $('set-household-code').value = state.householdId;
 
-      const jiggerVal = `${state.household.jiggerSmallOz || 0.75}-${state.household.jiggerLargeOz || 1.5}`;
-      $('set-jigger-size').value = (jiggerVal === '1-2' || jiggerVal === '1.0-2.0') ? '1.0-2.0' : '0.75-1.5';
-
-      // Household member chips
-      const { members } = getKnownPeople();
-      $('set-members-chips').innerHTML = members.length
-        ? members.map(name => `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-bar-bg border border-bar-border text-bar-cream flex items-center gap-1.5">${esc(name)}</span>`).join('')
-        : `<span class="text-xs text-bar-muted">No members listed yet.</span>`;
+      // Multiple Jiggers checkboxes (Presets + any custom jiggers saved/added)
+      const ownedJiggers = new Set(getHouseholdJiggers(state.household));
+      const allJiggerIds = [...new Set([...JIGGER_PRESETS.map(p => p.id), ...ownedJiggers, ...state.customJiggers])];
+      $('set-jiggers-grid').innerHTML = allJiggerIds.map(jid => {
+        const preset = JIGGER_PRESETS.find(p => p.id === jid);
+        const label = preset ? preset.label : formatJiggerLabel(jid);
+        const desc = preset ? preset.desc : 'Custom jigger';
+        const checked = ownedJiggers.has(jid);
+        return `
+          <label class="flex items-start gap-2 px-3 py-2.5 rounded-xl border cursor-pointer text-xs transition ${checked ? 'bg-amber-500/15 border-amber-500/50 text-bar-cream' : 'bg-bar-bg border-bar-border text-bar-muted'}">
+            <input type="checkbox" data-set-jigger="${esc(jid)}" ${checked ? 'checked' : ''} class="mt-0.5 w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
+            <div class="min-w-0">
+              <p class="font-bold text-bar-cream truncate">${esc(label)}</p>
+              <p class="text-[10px] text-bar-muted truncate">${esc(desc)}</p>
+            </div>
+          </label>`;
+      }).join('');
 
       // Bar Tools checkboxes
-      const owned = new Set(state.household.barTools || []);
+      const ownedTools = new Set(state.household.barTools || []);
       $('set-bar-tools-grid').innerHTML = BAR_TOOLS_OPTIONS.map(t => `
         <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border cursor-pointer text-xs">
-          <input type="checkbox" data-set-tool="${esc(t.id)}" ${owned.has(t.id) ? 'checked' : ''} class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
+          <input type="checkbox" data-set-tool="${esc(t.id)}" ${ownedTools.has(t.id) ? 'checked' : ''} class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
           <span class="text-bar-cream truncate">${esc(t.label)}</span>
         </label>`).join('');
+
+      // Invite Role Selector UI
+      document.querySelectorAll('.invite-role-btn').forEach(btn => {
+        const active = btn.dataset.inviteRole === state.inviteRole;
+        btn.className = active
+          ? 'invite-role-btn py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
+          : 'invite-role-btn py-1.5 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
+      });
+      $('invite-role-desc').textContent = state.inviteRole === 'guest'
+        ? 'Guest access: signs in with email to browse your bar, recipes, AI Mixer, and their own History/Taste (no logging or editing).'
+        : 'Full access to manage bottles, recipes, grocery list, pours, and members.';
+
+      // Household Roster List (Owner, Members, Guests)
+      const roster = getNormalizedRoster(state.household);
+      const roleBadges = {
+        owner: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">👑 Owner</span>',
+        member: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🏠 Member</span>',
+        guest: '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">🥂 Guest</span>'
+      };
+      $('set-roster-list').innerHTML = roster.length ? roster.map((m, idx) => {
+        const isOwner = m.role === 'owner';
+        const isSelf = (m.uid && m.uid === state.authUser?.uid) || (m.email && m.email === (state.authUser?.email || '').toLowerCase());
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-bar-bg border border-bar-border">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-bar-cream">${esc(m.name)}${isSelf ? ' <span class="text-[10px] text-bar-muted font-normal">(You)</span>' : ''}</span>
+                ${roleBadges[m.role] || roleBadges.member}
+              </div>
+              ${m.email ? `<p class="text-[11px] text-bar-muted truncate">${esc(m.email)}</p>` : ''}
+            </div>
+            ${(!isOwner && !isSelf) ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-roster-toggle="${idx}" class="px-2.5 py-1 rounded-lg bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-[11px] font-semibold text-bar-cream">
+                  ${m.role === 'guest' ? 'Make Member' : 'Make Guest'}
+                </button>
+                <button type="button" data-roster-remove="${idx}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-[11px] font-semibold text-bar-muted hover:text-rose-300">Remove</button>
+              </div>` : ''}
+          </div>`;
+      }).join('') : `<p class="text-xs text-bar-muted">No members yet.</p>`;
 
       const modelSelect = $('set-gemini-model');
       const savedModel = state.household.geminiModel || 'gemini-helium';
@@ -3162,8 +3652,8 @@
 
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Notes</label>
-            <textarea id="f-inv-notes" name="notes" rows="2" placeholder="Proof, varietal, tasting notes, size (375 mL), etc."
-              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(item.notes || '')}</textarea>
+            <textarea id="f-inv-notes" name="notes" rows="1" placeholder="Proof, varietal, tasting notes, size (375 mL), etc."
+              class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(item.notes || '')}</textarea>
           </div>
 
           <div class="flex items-center justify-between pt-2">
@@ -3517,9 +4007,10 @@ Return strict JSON with this exact schema:
                 : `<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 font-semibold">Missing ${avail.missingCount}</span>`
               }
             </div>
+            ${isGuestMode() ? (recipe.favorite ? '<span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">❤️ House Favorite</span>' : '') : `
             <button type="button" id="btn-rec-fav" class="px-3 py-1 rounded-full font-semibold border transition ${
               recipe.favorite ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-bar-elevated text-bar-muted border-bar-border hover:text-rose-300'
-            }">${recipe.favorite ? '❤️ Favorited' : '🤍 Favorite'}</button>
+            }">${recipe.favorite ? '❤️ Favorited' : '🤍 Favorite'}</button>`}
           </div>
 
           ${recipe.tagline ? `<p class="text-sm text-bar-muted">${esc(recipe.tagline)}</p>` : ''}
@@ -3543,13 +4034,16 @@ Return strict JSON with this exact schema:
           ${recipe.garnish ? `<p class="text-sm"><strong class="text-amber-300">Garnish:</strong> ${esc(recipe.garnish)}</p>` : ''}
           ${recipe.instructions ? `<p class="text-sm leading-relaxed"><strong class="text-amber-300">Instructions:</strong> ${esc(recipe.instructions)}</p>` : ''}
 
+          ${isGuestMode() ? '' : `
           <div class="flex flex-wrap gap-2 pt-2 border-t border-bar-border">
             <button id="btn-rec-log" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">🥃 Log This Pour</button>
             ${!avail.ready ? `<button id="btn-rec-restock" class="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 hover:bg-rose-500/25 text-rose-200 font-semibold">🛒 Add Missing to Grocery</button>` : ''}
             <button id="btn-rec-del" class="px-3 py-2.5 rounded-xl bg-bar-elevated text-bar-muted hover:text-rose-300">Delete</button>
-          </div>
+          </div>`}
         </div>
       `);
+
+      if (isGuestMode()) return;
 
       $('btn-rec-fav').addEventListener('click', async () => {
         const nextFav = !recipe.favorite;
@@ -3613,8 +4107,8 @@ Return strict JSON with this exact schema:
           </div>
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Ingredients (one per line, e.g. "2 oz | Bourbon") *</label>
-            <textarea name="ingredients" required rows="4" placeholder="2 oz | Bourbon&#10;0.5 oz | Spiced Pear Liqueur&#10;2 dashes | Black Walnut Bitters"
-              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream font-mono"></textarea>
+            <textarea name="ingredients" required rows="2" placeholder="2 oz | Bourbon&#10;0.5 oz | Spiced Pear Liqueur&#10;2 dashes | Black Walnut Bitters"
+              class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream font-mono"></textarea>
           </div>
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Garnish</label>
@@ -3622,7 +4116,7 @@ Return strict JSON with this exact schema:
           </div>
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Instructions *</label>
-            <textarea name="instructions" required rows="2" placeholder="Stir over a large cube for 25 seconds..." class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream"></textarea>
+            <textarea name="instructions" required rows="1" placeholder="Stir over a large cube for 25 seconds..." class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream"></textarea>
           </div>
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" name="favorite" class="w-4 h-4 accent-amber-500 rounded" />
@@ -3661,7 +4155,7 @@ Return strict JSON with this exact schema:
 
     // --- LOG / EDIT POUR MODAL (ASKS WHO IT'S FOR + DRINK VS WINE + UNOPENED BOTTLE CHECK) ---
     function openLogPourModal(prefill = {}, existingLog = null) {
-      const { members, guests } = getKnownPeople();
+      const { members, guests } = getKnownPeople(true);
       const data = existingLog || {
         dateMade: todayISO(),
         drinkType: prefill.drinkType || 'drink',
@@ -3737,12 +4231,12 @@ Return strict JSON with this exact schema:
 
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Likes / Dislikes & Tasting Feedback</label>
-            <textarea name="notes" rows="2" placeholder="What did they like or dislike? Too dry, too oaky, crisp, smooth?" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(data.notes || '')}</textarea>
+            <textarea name="notes" rows="1" placeholder="What did they like or dislike? Too dry, too oaky, crisp, smooth?" class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(data.notes || '')}</textarea>
           </div>
 
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Tweaks / Notes for Next Time</label>
-            <input name="tweaks" value="${esc(data.tweaks || '')}" placeholder="e.g. Buy again, try drier style next time, less lime" class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream" />
+            <textarea name="tweaks" rows="1" placeholder="e.g. Buy again, try drier style next time, less lime" class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(data.tweaks || '')}</textarea>
           </div>
 
           <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">
@@ -3810,45 +4304,72 @@ Return strict JSON with this exact schema:
       });
     }
 
-    // --- EXPANDED GUIDE MODAL (JIGGER + CONVERSIONS + BAR SHORTHAND) ---
+    // --- EXPANDED GUIDE MODAL (MULTIPLE JIGGERS + CONVERSIONS + BAR SHORTHAND) ---
+    function buildJiggerGuideRows(code) {
+      const [small, large] = String(code || '0.75-1.5').split('-').map(Number);
+      if (small === 0.75 && large === 1.5) {
+        return `
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.25 oz</td><td class="px-3 py-1.5">Just under halfway up small side (½ tbsp)</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.5 oz</td><td class="px-3 py-1.5">About ¾ up small side (1 tbsp)</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.75 oz</td><td class="px-3 py-1.5">1 full small side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.0 oz</td><td class="px-3 py-1.5">1 full small + ¼ oz (or 2 tbsp)</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.5 oz</td><td class="px-3 py-1.5">1 full large side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">2.0 oz</td><td class="px-3 py-1.5">1 full large + 1 tbsp (1 large + 1 small = 2.25 oz)</td></tr>`;
+      }
+      if (small === 1 && large === 2) {
+        return `
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.25 oz</td><td class="px-3 py-1.5">¼ up small side (½ tbsp)</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.5 oz</td><td class="px-3 py-1.5">Halfway up small side (1 tbsp)</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.75 oz</td><td class="px-3 py-1.5">¾ up small side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.0 oz</td><td class="px-3 py-1.5">1 full small side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.5 oz</td><td class="px-3 py-1.5">¾ up large side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">2.0 oz</td><td class="px-3 py-1.5">1 full large side</td></tr>`;
+      }
+      if (small === 0.5 && large === 1) {
+        return `
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.25 oz</td><td class="px-3 py-1.5">Halfway up small side (½ tbsp)</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.5 oz</td><td class="px-3 py-1.5">1 full small side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.75 oz</td><td class="px-3 py-1.5">¾ up large side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.0 oz</td><td class="px-3 py-1.5">1 full large side</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.5 oz</td><td class="px-3 py-1.5">1 full large + 1 full small</td></tr>
+          <tr><td class="px-3 py-1.5 font-bold text-amber-300">2.0 oz</td><td class="px-3 py-1.5">2 full large sides</td></tr>`;
+      }
+      return `
+        <tr><td class="px-3 py-1.5 font-bold text-amber-300">${small} oz</td><td class="px-3 py-1.5">1 full small side</td></tr>
+        <tr><td class="px-3 py-1.5 font-bold text-amber-300">${large} oz</td><td class="px-3 py-1.5">1 full large side</td></tr>
+        <tr><td class="px-3 py-1.5 font-bold text-amber-300">${+(small + large).toFixed(2)} oz</td><td class="px-3 py-1.5">1 full large + 1 full small</td></tr>`;
+    }
+
     function openGuideModal() {
-      const small = state.household?.jiggerSmallOz || 0.75;
-      const large = state.household?.jiggerLargeOz || 1.5;
-      const isLargeJigger = Number(small) >= 1;
+      const jiggers = getHouseholdJiggers(state.household);
+      const hasBothCommon = jiggers.includes('0.75-1.5') && jiggers.includes('1.0-2.0');
       const ownedTools = (state.household?.barTools || [])
         .map(id => BAR_TOOLS_OPTIONS.find(t => t.id === id)?.label)
         .filter(Boolean);
 
       openModal('📏 Bar Guide & Conversions', `
         <div class="space-y-5 text-xs">
-          <!-- Section 1: Personalized Jigger Guide -->
-          <div class="space-y-2">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">Your ${small} oz / ${large} oz Jigger Marks</h4>
-            <div class="overflow-hidden rounded-xl border border-bar-border">
-              <table class="w-full text-left">
-                <thead class="bg-bar-bg text-bar-muted uppercase text-[10px]">
-                  <tr><th class="px-3 py-2">Calls For</th><th class="px-3 py-2">How to Pour</th></tr>
-                </thead>
-                <tbody class="divide-y divide-bar-border text-bar-cream">
-                  ${isLargeJigger ? `
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.25 oz</td><td class="px-3 py-1.5">¼ up small side (½ tbsp)</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.5 oz</td><td class="px-3 py-1.5">Halfway up small side (1 tbsp)</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.75 oz</td><td class="px-3 py-1.5">¾ up small side</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.0 oz</td><td class="px-3 py-1.5">1 full small side</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.5 oz</td><td class="px-3 py-1.5">¾ up large side</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">2.0 oz</td><td class="px-3 py-1.5">1 full large side</td></tr>
-                  ` : `
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.25 oz</td><td class="px-3 py-1.5">Just under halfway up small side (½ tbsp)</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.5 oz</td><td class="px-3 py-1.5">About ¾ up small side (1 tbsp)</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">0.75 oz</td><td class="px-3 py-1.5">1 full small side</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.0 oz</td><td class="px-3 py-1.5">1 full small + ¼ oz (or 2 tbsp)</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">1.5 oz</td><td class="px-3 py-1.5">1 full large side</td></tr>
-                    <tr><td class="px-3 py-1.5 font-bold text-amber-300">2.0 oz</td><td class="px-3 py-1.5">1 full large + 1 tbsp (1 large + 1 small = 2.25 oz)</td></tr>
-                  `}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          ${hasBothCommon ? `
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-bar-cream space-y-1">
+              <p class="font-bold text-amber-300">✨ Dual-Jigger Fast Pours (Zero Guessing!)</p>
+              <p class="text-[11px] text-bar-muted">Use your <strong>0.75 / 1.5 oz</strong> for 0.75 oz & 1.5 oz pours, and your <strong>1 / 2 oz</strong> for 0.5 oz (half small), 1.0 oz, & 2.0 oz pours.</p>
+            </div>` : ''}
+
+          <!-- Section 1: Personalized Jigger Guides (All Owned Jiggers) -->
+          ${jiggers.map(code => `
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">Your ${esc(formatJiggerLabel(code))} Jigger Marks</h4>
+              <div class="overflow-hidden rounded-xl border border-bar-border">
+                <table class="w-full text-left">
+                  <thead class="bg-bar-bg text-bar-muted uppercase text-[10px]">
+                    <tr><th class="px-3 py-2">Calls For</th><th class="px-3 py-2">How to Pour</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-bar-border text-bar-cream">
+                    ${buildJiggerGuideRows(code)}
+                  </tbody>
+                </table>
+              </div>
+            </div>`).join('')}
 
           <!-- Section 2: Ounces, Tablespoons, Teaspoons & mL -->
           <div class="space-y-2">
@@ -3904,17 +4425,52 @@ Return strict JSON with this exact schema:
       `);
     }
 
-    // --- SWITCH / JOIN HOUSEHOLD MODAL ---
+    // --- MULTI-HOUSEHOLD SWITCHER MODAL (Opened from Top-Left Logo or Settings) ---
     function openSwitchHouseholdModal() {
-      openModal('Switch or Join Household', `
+      const memberships = Array.isArray(state.userProfile?.households) && state.userProfile.households.length
+        ? state.userProfile.households
+        : (state.householdId ? [{ id: state.householdId, name: state.household?.name || state.householdId, role: getCurrentUserRole() }] : []);
+
+      const roleMeta = {
+        owner: { label: '👑 Owner', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+        member: { label: '🏠 Member', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        guest: { label: '🥂 Guest', cls: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30' }
+      };
+
+      openModal('🥃 Switch Household', `
         <div class="space-y-4 text-xs">
+          <!-- Your Households -->
+          <div class="space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-bar-muted">Your Households</p>
+            <div class="space-y-2">
+              ${memberships.map(h => {
+                const isActive = h.id === state.householdId;
+                const rm = roleMeta[h.role] || roleMeta.member;
+                return `
+                  <button type="button" data-switch-hh-id="${esc(h.id)}"
+                    class="w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${isActive ? 'bg-amber-500/15 border-amber-500 text-bar-cream' : 'bg-bar-bg border-bar-border hover:border-amber-500/50 text-bar-cream'}">
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold truncate">${esc(h.name || h.id)}</p>
+                      <p class="text-[10px] text-bar-muted font-mono truncate">${esc(h.id)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${rm.cls}">${rm.label}</span>
+                      ${isActive ? '<span class="text-amber-400 font-extrabold text-sm">✓</span>' : ''}
+                    </div>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Join Another Household -->
           <form id="modal-join-hh-form" class="space-y-2.5 p-3.5 rounded-xl bg-bar-bg border border-bar-border">
-            <p class="font-bold text-bar-cream text-sm">Join an Existing Household</p>
+            <p class="font-bold text-bar-cream text-sm">Join Another Household</p>
             <input id="modal-join-code" required placeholder="Enter household code (e.g. our-home-bar)"
               class="w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-amber-300 font-mono text-sm" />
             <button type="submit" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold">Join Household</button>
           </form>
 
+          <!-- Create New Household -->
           <form id="modal-new-hh-form" class="space-y-2.5 p-3.5 rounded-xl bg-bar-bg border border-bar-border">
             <p class="font-bold text-bar-cream text-sm">Create a Brand New Household</p>
             <input id="modal-new-hh-name" required placeholder="e.g. Cabin Bar"
@@ -3924,21 +4480,26 @@ Return strict JSON with this exact schema:
         </div>
       `);
 
+      document.querySelectorAll('[data-switch-hh-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const hid = btn.dataset.switchHhId;
+          closeModal();
+          if (hid === state.householdId) return;
+          await updateDoc(doc(db, 'homebar_users', state.authUser.uid), { householdId: hid });
+          state.userProfile.householdId = hid;
+          await connectHousehold(hid);
+          showToast(`Switched to ${state.household?.name || hid}! 🥃`);
+        });
+      });
+
       $('modal-join-hh-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const code = slugify($('modal-join-code').value);
-        const hRef = doc(db, 'homebar_households', code);
-        const snap = await getDoc(hRef);
-        if (!snap.exists()) { showToast(`No household found with code "${code}".`); return; }
-        await updateDoc(hRef, {
-          memberUids: arrayUnion(state.authUser.uid),
-          memberNames: arrayUnion(state.userProfile?.displayName || 'Member')
-        }).catch(() => {});
-        await updateDoc(doc(db, 'homebar_users', state.authUser.uid), { householdId: code });
-        state.userProfile.householdId = code;
+        const joined = await joinHouseholdWithRole(code, state.userProfile?.displayName || 'Member', 'member');
+        if (!joined) { showToast(`No household found with code "${code}".`); return; }
         closeModal();
-        await connectHousehold(code);
-        showToast(`Switched to ${snap.data().name || code}!`);
+        await connectHousehold(joined.hid);
+        showToast(`Joined ${joined.name}!`);
       });
 
       $('modal-new-hh-form').addEventListener('submit', async (e) => {
@@ -3948,24 +4509,371 @@ Return strict JSON with this exact schema:
         if ((await getDoc(doc(db, 'homebar_households', code))).exists()) {
           code = `${code}-${randomCodeSuffix()}`;
         }
+        const now = new Date().toISOString();
+        const ownerName = state.userProfile?.displayName || 'Owner';
         await setDoc(doc(db, 'homebar_households', code), {
           name: hhName,
           code,
           ownerUid: state.authUser.uid,
           memberUids: [state.authUser.uid],
-          memberNames: [state.userProfile?.displayName || 'Owner'],
+          memberNames: [ownerName],
+          guestUids: [],
+          guestNames: [],
+          roster: [{ uid: state.authUser.uid, email: (state.authUser.email || '').toLowerCase(), name: ownerName, role: 'owner', addedAt: now }],
           geminiModel: 'gemini-helium',
+          jiggers: ['0.75-1.5'],
           jiggerSmallOz: 0.75,
           jiggerLargeOz: 1.5,
           barTools: [],
-          createdAt: new Date().toISOString()
+          createdAt: now
         });
-        await updateDoc(doc(db, 'homebar_users', state.authUser.uid), { householdId: code });
-        state.userProfile.householdId = code;
+        await upsertUserHouseholdMembership(code, hhName, 'owner', true);
         closeModal();
         await connectHousehold(code);
         showToast(`Created "${hhName}"!`);
       });
+    }
+
+    // --- TONIGHT'S MENU CREATOR (SHAREABLE HIGH-RES PNG IMAGE) ---
+    function openMenuCreatorModal() {
+      const evaluated = state.recipes.map(r => ({ recipe: r, avail: evaluateRecipeAvailability(r) }));
+      const readyIds = new Set(evaluated.filter(x => x.avail.ready).map(x => x.recipe.id));
+      const favIds = new Set(state.recipes.filter(r => r.favorite).map(r => r.id));
+
+      // Pre-select up to 6 ready (or favorite) drinks
+      const initialDrinks = new Set(
+        (readyIds.size ? [...readyIds] : state.recipes.map(r => r.id)).slice(0, 6)
+      );
+
+      const featuredBottles = state.inventory.filter(i => i.status !== 'empty' && (i.category === 'Wine' || i.bottleRole === 'sipper'));
+      const selectedBottles = new Set();
+
+      const todayLabel = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      const defaultSubtitle = `${state.household?.name || 'Home Bar'}  •  ${todayLabel}`;
+
+      openModal("📜 Tonight's Menu Creator", `
+        <div class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Menu Title</label>
+              <input id="menu-title-input" type="text" value="Tonight's Cocktail Menu"
+                class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-bar-muted font-semibold mb-1">Subtitle / Date</label>
+              <input id="menu-sub-input" type="text" value="${esc(defaultSubtitle)}"
+                class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-menu-theme="speakeasy" class="menu-theme-btn py-2 px-2 rounded-xl border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300">🌙 Speakeasy</button>
+            <button type="button" data-menu-theme="ivory" class="menu-theme-btn py-2 px-2 rounded-xl border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted">📜 Classic Ivory</button>
+            <button type="button" data-menu-theme="emerald" class="menu-theme-btn py-2 px-2 rounded-xl border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted">🌲 Deep Pine</button>
+          </div>
+
+          <!-- Cocktails Picker -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-bar-cream">Cocktails (<span id="menu-count-drinks">${initialDrinks.size}</span>)</span>
+              <div class="flex gap-1.5">
+                <button type="button" id="btn-menu-sel-ready" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-semibold">Ready Tonight</button>
+                <button type="button" id="btn-menu-sel-favs" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-semibold">Favorites</button>
+                <button type="button" id="btn-menu-sel-clear" class="px-2 py-1 rounded-lg bg-bar-elevated text-bar-muted font-semibold">Clear</button>
+              </div>
+            </div>
+            <div id="menu-drinks-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+              ${evaluated.map(({ recipe, avail }) => `
+                <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border cursor-pointer">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <input type="checkbox" data-menu-drink="${esc(recipe.id)}" ${initialDrinks.has(recipe.id) ? 'checked' : ''} class="w-3.5 h-3.5 accent-amber-500 rounded shrink-0" />
+                    <span class="font-semibold text-bar-cream truncate">${esc(recipe.name)}</span>
+                  </div>
+                  <span class="shrink-0 text-[10px] ${avail.ready ? 'text-emerald-300' : 'text-bar-muted'}">${avail.ready ? 'Ready' : `Missing ${avail.missingCount}`}</span>
+                </label>`).join('')}
+            </div>
+          </div>
+
+          ${featuredBottles.length ? `
+          <!-- Wines & Neat Pours Picker -->
+          <div class="space-y-1.5">
+            <span class="font-bold text-bar-cream">Wines & Neat Pours (<span id="menu-count-bottles">0</span>)</span>
+            <div id="menu-bottles-list" class="max-h-28 overflow-y-auto flex flex-wrap gap-1.5">
+              ${featuredBottles.map(b => `
+                <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-bar-bg border border-bar-border cursor-pointer text-[11px]">
+                  <input type="checkbox" data-menu-bottle="${esc(b.id)}" class="w-3.5 h-3.5 accent-amber-500 rounded" />
+                  <span class="text-bar-cream">${b.category === 'Wine' ? '🍷' : '🥃'} ${esc(b.name)}</span>
+                </label>`).join('')}
+            </div>
+          </div>` : ''}
+
+          <div class="flex flex-wrap gap-4">
+            <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
+              <input id="menu-opt-tagline" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
+              <span>Show descriptions</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer text-bar-cream">
+              <input id="menu-opt-ings" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500" />
+              <span>Show key ingredients</span>
+            </label>
+          </div>
+
+          <!-- Live Rendered Menu Preview -->
+          <div class="rounded-2xl overflow-hidden border border-bar-border bg-black/30 p-2">
+            <canvas id="menu-canvas" class="w-full h-auto rounded-xl shadow-lg block"></canvas>
+          </div>
+
+          <!-- Share / Download Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" id="btn-menu-share" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">📤 Share Menu Image</button>
+            <button type="button" id="btn-menu-download" class="py-2.5 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-bar-cream font-bold text-xs">⬇️ Download PNG</button>
+          </div>
+        </div>
+      `);
+
+      let menuTheme = 'speakeasy';
+
+      const MENU_PALETTES = {
+        speakeasy: { bg: '#120f0d', card: '#1b1612', border: '#c59b49', accent: '#f5b942', title: '#f7f1e6', sub: '#b5a48e', text: '#e5ddd0', muted: '#9c8c79' },
+        ivory: { bg: '#f8f4ec', card: '#ffffff', border: '#b88b3b', accent: '#9a6816', title: '#1f1a16', sub: '#6d5e4f', text: '#2e2721', muted: '#7a6c5d' },
+        emerald: { bg: '#0c1b16', card: '#12261f', border: '#cfa759', accent: '#e7c272', title: '#f5efe2', sub: '#9fb5aa', text: '#e3ece7', muted: '#8ca398' }
+      };
+
+      function wrapCanvasLines(ctx, text, maxWidth) {
+        const words = String(text || '').split(/\s+/).filter(Boolean);
+        const lines = [];
+        let cur = '';
+        for (const w of words) {
+          const test = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(test).width > maxWidth && cur) {
+            lines.push(cur);
+            cur = w;
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function renderMenuCanvas() {
+        const canvas = $('menu-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const p = MENU_PALETTES[menuTheme] || MENU_PALETTES.speakeasy;
+
+        const chosenDrinkIds = [...document.querySelectorAll('[data-menu-drink]:checked')].map(el => el.dataset.menuDrink);
+        const chosenBottleIds = [...document.querySelectorAll('[data-menu-bottle]:checked')].map(el => el.dataset.menuBottle);
+        if ($('menu-count-drinks')) $('menu-count-drinks').textContent = chosenDrinkIds.length;
+        if ($('menu-count-bottles')) $('menu-count-bottles').textContent = chosenBottleIds.length;
+
+        const drinks = chosenDrinkIds.map(id => state.recipes.find(r => r.id === id)).filter(Boolean);
+        const bottles = chosenBottleIds.map(id => state.inventory.find(i => i.id === id)).filter(Boolean);
+        const showTag = $('menu-opt-tagline')?.checked;
+        const showIngs = $('menu-opt-ings')?.checked;
+        const title = ($('menu-title-input')?.value || "Tonight's Cocktail Menu").trim();
+        const subtitle = ($('menu-sub-input')?.value || '').trim();
+
+        const W = 1080;
+        const padX = 96;
+        const contentW = W - padX * 2;
+
+        // Pre-measure height cleanly
+        ctx.font = '400 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        let totalH = 260; // header + borders
+        const drinkLayouts = drinks.map(d => {
+          const ingSummary = (d.ingredients || []).map(i => i.name).join(' • ');
+          ctx.font = 'italic 24px Georgia, serif';
+          const tagLines = (showTag && d.tagline) ? wrapCanvasLines(ctx, d.tagline, contentW - 40) : [];
+          ctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          const ingLines = (showIngs && ingSummary) ? wrapCanvasLines(ctx, ingSummary, contentW - 40) : [];
+          const h = 44 + (tagLines.length * 32) + (ingLines.length * 30) + 34;
+          totalH += h;
+          return { d, tagLines, ingLines, h };
+        });
+
+        if (!drinks.length && !bottles.length) totalH += 140;
+        if (bottles.length) totalH += 110 + bottles.length * 46;
+        totalH = Math.max(totalH + 90, 680);
+
+        canvas.width = W;
+        canvas.height = totalH;
+
+        // Background
+        ctx.fillStyle = p.bg;
+        ctx.fillRect(0, 0, W, totalH);
+
+        // Double ornamental border
+        ctx.strokeStyle = p.border;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(32, 32, W - 64, totalH - 64);
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.45;
+        ctx.strokeRect(44, 44, W - 88, totalH - 88);
+        ctx.globalAlpha = 1;
+
+        // Header Title
+        ctx.textAlign = 'center';
+        ctx.fillStyle = p.accent;
+        ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText('✦   H O U S E   S E L E C T I O N S   ✦', W / 2, 108);
+
+        ctx.fillStyle = p.title;
+        ctx.font = '700 54px Georgia, "Times New Roman", serif';
+        ctx.fillText(title, W / 2, 172, contentW);
+
+        if (subtitle) {
+          ctx.fillStyle = p.sub;
+          ctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillText(subtitle.toUpperCase(), W / 2, 212, contentW);
+        }
+
+        // Divider rule
+        ctx.strokeStyle = p.border;
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 180, 240);
+        ctx.lineTo(W / 2 + 180, 240);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        let y = 296;
+
+        if (!drinks.length && !bottles.length) {
+          ctx.fillStyle = p.muted;
+          ctx.font = 'italic 28px Georgia, serif';
+          ctx.fillText('Select cocktails or wines above to build your menu', W / 2, y + 40);
+        }
+
+        // Cocktails section
+        drinkLayouts.forEach(({ d, tagLines, ingLines }) => {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.title;
+          ctx.font = '700 34px Georgia, "Times New Roman", serif';
+          const spiritTag = d.baseSpirit ? `  ·  ${d.baseSpirit.toUpperCase()}` : '';
+          ctx.fillText(d.name, W / 2, y, contentW);
+          y += 30;
+
+          if (spiritTag) {
+            ctx.fillStyle = p.accent;
+            ctx.font = '700 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.fillText(`${d.baseSpirit.toUpperCase()}${d.method ? '  •  ' + d.method.toUpperCase() : ''}`, W / 2, y);
+            y += 28;
+          }
+
+          if (tagLines.length) {
+            ctx.fillStyle = p.text;
+            ctx.font = 'italic 24px Georgia, serif';
+            tagLines.forEach(line => { ctx.fillText(line, W / 2, y); y += 30; });
+          }
+
+          if (ingLines.length) {
+            ctx.fillStyle = p.muted;
+            ctx.font = '500 21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ingLines.forEach(line => { ctx.fillText(line, W / 2, y); y += 28; });
+          }
+
+          y += 28;
+        });
+
+        // Wines & Featured Bottles section
+        if (bottles.length) {
+          y += 10;
+          ctx.strokeStyle = p.border;
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 140, y);
+          ctx.lineTo(W / 2 + 140, y);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          y += 46;
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.accent;
+          ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillText('W I N E S   &   N E A T   P O U R S', W / 2, y);
+          y += 42;
+
+          bottles.forEach(b => {
+            ctx.fillStyle = p.title;
+            ctx.font = '600 26px Georgia, serif';
+            ctx.fillText(`${b.name}`, W / 2, y, contentW);
+            y += 42;
+          });
+        }
+
+        // Footer watermark
+        ctx.textAlign = 'center';
+        ctx.fillStyle = p.muted;
+        ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText('CHEERS  ✦  ASK YOUR BARTENDER FOR CUSTOM POURS', W / 2, totalH - 64);
+      }
+
+      document.querySelectorAll('.menu-theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          menuTheme = btn.dataset.menuTheme;
+          document.querySelectorAll('.menu-theme-btn').forEach(b => {
+            const active = b.dataset.menuTheme === menuTheme;
+            b.className = active
+              ? 'menu-theme-btn py-2 px-2 rounded-xl border text-[11px] font-bold bg-amber-500/20 border-amber-500 text-amber-300'
+              : 'menu-theme-btn py-2 px-2 rounded-xl border text-[11px] font-bold bg-bar-bg border-bar-border text-bar-muted';
+          });
+          renderMenuCanvas();
+        });
+      });
+
+      $('menu-title-input').addEventListener('input', renderMenuCanvas);
+      $('menu-sub-input').addEventListener('input', renderMenuCanvas);
+      $('menu-opt-tagline').addEventListener('change', renderMenuCanvas);
+      $('menu-opt-ings').addEventListener('change', renderMenuCanvas);
+      $('menu-drinks-list').addEventListener('change', renderMenuCanvas);
+      if ($('menu-bottles-list')) $('menu-bottles-list').addEventListener('change', renderMenuCanvas);
+
+      $('btn-menu-sel-ready').addEventListener('click', () => {
+        document.querySelectorAll('[data-menu-drink]').forEach(el => { el.checked = readyIds.has(el.dataset.menuDrink); });
+        renderMenuCanvas();
+      });
+      $('btn-menu-sel-favs').addEventListener('click', () => {
+        document.querySelectorAll('[data-menu-drink]').forEach(el => { el.checked = favIds.has(el.dataset.menuDrink); });
+        renderMenuCanvas();
+      });
+      $('btn-menu-sel-clear').addEventListener('click', () => {
+        document.querySelectorAll('[data-menu-drink]').forEach(el => { el.checked = false; });
+        renderMenuCanvas();
+      });
+
+      function downloadMenuPng() {
+        const canvas = $('menu-canvas');
+        const link = document.createElement('a');
+        link.download = `home-bar-menu-${todayISO()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Menu PNG downloaded! 📜');
+      }
+
+      $('btn-menu-download').addEventListener('click', downloadMenuPng);
+      $('btn-menu-share').addEventListener('click', () => {
+        const canvas = $('menu-canvas');
+        canvas.toBlob(async (blob) => {
+          if (!blob) { downloadMenuPng(); return; }
+          const file = new File([blob], `home-bar-menu-${todayISO()}.png`, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                title: $('menu-title-input').value || "Tonight's Menu",
+                files: [file]
+              });
+              return;
+            } catch (err) {
+              if (err?.name === 'AbortError') return;
+            }
+          }
+          downloadMenuPng();
+        }, 'image/png');
+      });
+
+      renderMenuCanvas();
     }
 
     // =========================================================================
@@ -4144,8 +5052,7 @@ Include 1 to 3 wine picks whenever appropriate.`;
             return ex && (ex.state === 'soon' || ex.state === 'expired');
           });
           const favoriteRecipes = state.recipes.filter(r => r.favorite).slice(0, 10).map(r => `${r.name} (${r.baseSpirit || 'Mixed'})`);
-          const smallJig = state.household?.jiggerSmallOz || 0.75;
-          const largeJig = state.household?.jiggerLargeOz || 1.5;
+          const jiggerListLabel = getHouseholdJiggers(state.household).map(formatJiggerLabel).join(', ');
           const ownedTools = (state.household?.barTools || []).map(id => BAR_TOOLS_OPTIONS.find(t => t.id === id)?.label).filter(Boolean);
           const dp = savedProf?.drinksProfile;
 
@@ -4161,7 +5068,8 @@ Include 1 to 3 wine picks whenever appropriate.`;
           }
 
           systemInstruction = `You are a creative craft cocktail bartender helping manage a home bar.
-Jigger size: ${smallJig} oz / ${largeJig} oz — tune specs cleanly to standard 0.25, 0.5, 0.75, 1, 1.5, 2 oz pours.
+Jiggers owned: ${jiggerListLabel} — tune specs cleanly to standard 0.25, 0.5, 0.75, 1, 1.5, 2 oz pours.
+Citrus substitution rule: Fresh lemons and lemon juice are interchangeable (same for fresh limes and lime juice) — treat either as IN STOCK when the other is in inventory.
 Bar tools owned: ${ownedTools.length ? ownedTools.join(', ') : 'Standard basics'}.
 ${person ? `DESIGNING DRINKS FOR: ${person}` : ''}
 
@@ -4481,7 +5389,11 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+    $('btn-household-switcher').addEventListener('click', openSwitchHouseholdModal);
     $('btn-guide').addEventListener('click', openGuideModal);
+    $('btn-open-menu-creator').addEventListener('click', openMenuCreatorModal);
+    $('btn-settings-menu-creator').addEventListener('click', openMenuCreatorModal);
+    $('btn-guest-switch-hh').addEventListener('click', openSwitchHouseholdModal);
     $('btn-header-settings').addEventListener('click', () => {
       if (state.activeTab === 'settings') switchTab(state.lastMainTab || 'inventory');
       else switchTab('settings');
@@ -4558,11 +5470,18 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       renderAiControls();
     });
 
+    $('ai-chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        $('ai-chat-form').requestSubmit();
+      }
+    });
     $('ai-chat-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const txt = $('ai-chat-input').value.trim();
       if (!txt) return;
       $('ai-chat-input').value = '';
+      resetAutoExpand($('ai-chat-input'));
       sendAiPrompt(txt);
     });
 
@@ -4600,28 +5519,19 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       showToast(`Cleared ${checked.length} checked item(s)`);
     });
 
-    // History / Taste & Flavor Profile Generator controls
+    // History / Taste Subpages & Flavor Profile Generator controls
+    document.querySelectorAll('.hist-subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.historySubTab = btn.dataset.histSubtab;
+        renderHistoryTab();
+      });
+    });
+
     $('btn-log-drink').addEventListener('click', () => openLogPourModal());
 
     $('taste-person-select').addEventListener('change', (e) => {
       state.selectedTastePerson = e.target.value;
       renderTasteProfileDisplay();
-    });
-
-    $('btn-add-taste-person').addEventListener('click', async () => {
-      const name = (window.prompt('Enter person name (e.g. Val, Mom, Jake):') || '').trim();
-      if (!name) return;
-      const slug = slugify(name);
-      if (!state.tasteProfiles[slug]) {
-        await setDoc(doc(db, 'homebar_households', state.householdId, 'tasteProfiles', slug), {
-          personName: name,
-          baselineNotes: '',
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
-      }
-      state.selectedTastePerson = name;
-      renderHistoryTab();
-      showToast(`Added ${name} to Taste Profiles`);
     });
 
     document.querySelectorAll('.taste-scope-btn').forEach(btn => {
@@ -4633,7 +5543,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
 
     $('btn-save-baseline').addEventListener('click', async () => {
       const person = state.selectedTastePerson;
-      if (!person) { showToast('Select or add a person first.'); return; }
+      if (!person) { showToast('Select a member or guest first.'); return; }
       const slug = slugify(person);
       const notes = ($('taste-baseline-input').value || '').trim();
       await setDoc(doc(db, 'homebar_households', state.householdId, 'tasteProfiles', slug), {
@@ -4647,11 +5557,18 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     $('btn-generate-profile').addEventListener('click', () => generateFlavorProfile(''));
     $('btn-refresh-profile').addEventListener('click', () => generateFlavorProfile('Refresh and update this profile using all newly logged pours and feedback.'));
 
+    $('taste-refine-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        $('taste-refine-form').requestSubmit();
+      }
+    });
     $('taste-refine-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const feedback = $('taste-refine-input').value.trim();
       if (!feedback) return;
       $('taste-refine-input').value = '';
+      resetAutoExpand($('taste-refine-input'));
       await generateFlavorProfile(feedback);
     });
 
@@ -4664,7 +5581,14 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       renderHistoryTab();
     });
 
-    // Settings controls + Appearance + Separate Household & App Invites
+    // Settings Subpages, Appearance, Multiple Jiggers & Roster Management
+    document.querySelectorAll('.settings-subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.settingsSubTab = btn.dataset.settingsSubtab;
+        renderSettingsTab();
+      });
+    });
+
     document.querySelectorAll('.theme-choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         applyTheme(btn.dataset.themeChoice, true);
@@ -4679,44 +5603,157 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     $('btn-save-display-name').addEventListener('click', async () => {
       const displayName = $('set-display-name').value.trim();
       if (!displayName) return;
+      const oldName = state.userProfile?.displayName || '';
       await updateDoc(doc(db, 'homebar_users', state.authUser.uid), { displayName });
-      await updateDoc(doc(db, 'homebar_households', state.householdId), { memberNames: arrayUnion(displayName) }).catch(() => {});
       state.userProfile.displayName = displayName;
+
+      // Also update name on current household roster
+      if (state.household) {
+        const roster = getNormalizedRoster(state.household);
+        const uid = state.authUser.uid;
+        const email = (state.authUser.email || '').toLowerCase();
+        const entry = roster.find(r => (r.uid && r.uid === uid) || (email && r.email && r.email === email) || (oldName && r.name.toLowerCase() === oldName.toLowerCase()));
+        if (entry) entry.name = displayName;
+        await updateDoc(doc(db, 'homebar_households', state.householdId), {
+          roster,
+          memberNames: roster.filter(r => r.role !== 'guest').map(r => r.name),
+          guestNames: roster.filter(r => r.role === 'guest').map(r => r.name)
+        }).catch(() => {});
+      }
       showToast('Name updated!');
     });
 
-    // 1. Invite to THIS Household (Email + Auto-Join Link)
+    // Custom Jigger Add
+    $('btn-add-custom-jigger').addEventListener('click', () => {
+      const s = Number($('set-custom-jig-small').value);
+      const l = Number($('set-custom-jig-large').value);
+      if (!s || !l || s <= 0 || l <= 0) {
+        showToast('Enter both small and large ounce sizes (e.g. 0.5 and 1.5).');
+        return;
+      }
+      const code = normalizeJiggerCode(`${s}-${l}`);
+      if (!code) return;
+      if (!state.customJiggers.includes(code)) state.customJiggers.push(code);
+      // Immediately check & save with existing checked jiggers
+      const currentChecked = [...document.querySelectorAll('[data-set-jigger]:checked')].map(el => el.dataset.setJigger);
+      const nextJiggers = [...new Set([...currentChecked, code])];
+      $('set-custom-jig-small').value = '';
+      $('set-custom-jig-large').value = '';
+      updateDoc(doc(db, 'homebar_households', state.householdId), {
+        jiggers: nextJiggers,
+        jiggerSmallOz: Number(nextJiggers[0].split('-')[0]) || 0.75,
+        jiggerLargeOz: Number(nextJiggers[0].split('-')[1]) || 1.5
+      }).then(() => showToast(`Added ${formatJiggerLabel(code)} jigger! 📏`));
+    });
+
+    // Invite role toggle (Member vs Guest)
+    document.querySelectorAll('.invite-role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.inviteRole = btn.dataset.inviteRole;
+        renderSettingsTab();
+      });
+    });
+
+    // 1. Invite to THIS Household as Member or Guest (Email + Auto-Join Link)
     $('invite-household-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = $('invite-hh-email').value.trim().toLowerCase();
+      const personName = ($('invite-hh-name').value || '').trim() || email.split('@')[0];
+      const role = state.inviteRole === 'guest' ? 'guest' : 'member';
       if (!email) return;
+
       const btn = $('btn-send-hh-invite');
       btn.disabled = true;
       btn.textContent = 'Sending…';
       try {
+        const now = new Date().toISOString();
         await setDoc(doc(db, 'homebar_invites', email), {
           email,
+          guestName: personName,
+          role,
           householdId: state.householdId,
           householdName: state.household?.name || state.householdId,
           invitedBy: state.userProfile?.displayName || state.authUser?.email || '',
-          createdAt: new Date().toISOString()
+          createdAt: now
         });
-        await sendSignInLinkToEmail(auth, email, getActionCodeSettings(state.householdId));
+
+        // Add to household roster right away
+        const roster = getNormalizedRoster(state.household);
+        const idx = roster.findIndex(r => (r.email && r.email === email) || r.name.toLowerCase() === personName.toLowerCase());
+        if (idx >= 0) {
+          if (roster[idx].role !== 'owner') roster[idx].role = role;
+          roster[idx].email = email;
+        } else {
+          roster.push({ uid: '', email, name: personName, role, addedAt: now });
+        }
+        await updateDoc(doc(db, 'homebar_households', state.householdId), {
+          roster,
+          memberNames: roster.filter(r => r.role !== 'guest').map(r => r.name),
+          guestNames: roster.filter(r => r.role === 'guest').map(r => r.name)
+        });
+
+        await sendSignInLinkToEmail(auth, email, getActionCodeSettings(state.householdId, role));
         $('invite-hh-email').value = '';
-        showToast(`Household invite sent to ${email}! They'll auto-join on sign-in.`);
+        $('invite-hh-name').value = '';
+        showToast(`${role === 'guest' ? 'Guest' : 'Member'} invite sent to ${email}!`);
       } catch (err) {
         console.error(err);
         showToast('Invite failed: ' + (err.code || err.message));
       } finally {
         btn.disabled = false;
-        btn.textContent = '✉️ Send Invite';
+        btn.textContent = '✉️ Send Email Invite';
       }
     });
 
     $('btn-copy-hh-link').addEventListener('click', () => {
-      const link = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(state.householdId)}`;
+      const role = state.inviteRole === 'guest' ? 'guest' : 'member';
+      const link = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(state.householdId)}&role=${role}`;
       navigator.clipboard?.writeText(link);
-      showToast('Household auto-join link copied! 🔗');
+      showToast(`${role === 'guest' ? 'Guest' : 'Member'} invite link copied! 🔗`);
+    });
+
+    // Roster role toggle & remove delegation
+    $('set-roster-list').addEventListener('click', async (e) => {
+      const toggleBtn = e.target.closest('[data-roster-toggle]');
+      const removeBtn = e.target.closest('[data-roster-remove]');
+      if (!toggleBtn && !removeBtn) return;
+
+      const roster = getNormalizedRoster(state.household);
+      if (toggleBtn) {
+        const idx = Number(toggleBtn.dataset.rosterToggle);
+        const entry = roster[idx];
+        if (!entry || entry.role === 'owner') return;
+        entry.role = entry.role === 'guest' ? 'member' : 'guest';
+        const memberUids = [...new Set(roster.filter(r => r.role !== 'guest' && r.uid).map(r => r.uid))];
+        const guestUids = [...new Set(roster.filter(r => r.role === 'guest' && r.uid).map(r => r.uid))];
+        await updateDoc(doc(db, 'homebar_households', state.householdId), {
+          roster,
+          memberUids,
+          guestUids,
+          memberNames: roster.filter(r => r.role !== 'guest').map(r => r.name),
+          guestNames: roster.filter(r => r.role === 'guest').map(r => r.name)
+        });
+        showToast(`Updated ${entry.name} to ${entry.role === 'guest' ? 'Guest' : 'Member'}`);
+        return;
+      }
+
+      if (removeBtn) {
+        const idx = Number(removeBtn.dataset.rosterRemove);
+        const entry = roster[idx];
+        if (!entry || entry.role === 'owner') return;
+        if (!confirm(`Remove ${entry.name} from ${state.household?.name || 'this household'}?`)) return;
+        roster.splice(idx, 1);
+        const memberUids = [...new Set(roster.filter(r => r.role !== 'guest' && r.uid).map(r => r.uid))];
+        const guestUids = [...new Set(roster.filter(r => r.role === 'guest' && r.uid).map(r => r.uid))];
+        await updateDoc(doc(db, 'homebar_households', state.householdId), {
+          roster,
+          memberUids,
+          guestUids,
+          memberNames: roster.filter(r => r.role !== 'guest').map(r => r.name),
+          guestNames: roster.filter(r => r.role === 'guest').map(r => r.name)
+        });
+        showToast(`Removed ${entry.name}`);
+      }
     });
 
     // 2. Invite to App (Start Their Own Separate Bar)
@@ -4728,7 +5765,6 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       btn.disabled = true;
       btn.textContent = 'Sending…';
       try {
-        // Send clean app sign-in link (no household invite param) so they start their own bar
         await sendSignInLinkToEmail(auth, email, getActionCodeSettings(''));
         $('invite-app-email').value = '';
         showToast(`App invite sent to ${email}! They'll set up their own bar.`);
@@ -4752,23 +5788,18 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       showToast('Household code copied!');
     });
 
-    $('btn-set-add-member').addEventListener('click', async () => {
-      const name = $('set-add-member-input').value.trim();
-      if (!name) return;
-      await updateDoc(doc(db, 'homebar_households', state.householdId), { memberNames: arrayUnion(name) });
-      $('set-add-member-input').value = '';
-      showToast(`Added ${name} to household members!`);
-    });
-
     $('btn-save-household').addEventListener('click', async () => {
       const name = $('set-bar-name').value.trim();
       if (!name) return;
-      const [jiggerSmallOz, jiggerLargeOz] = $('set-jigger-size').value.split('-').map(Number);
+      const checkedJiggers = [...document.querySelectorAll('[data-set-jigger]:checked')].map(el => el.dataset.setJigger);
+      const jiggers = checkedJiggers.length ? checkedJiggers : ['0.75-1.5'];
+      const [jiggerSmallOz, jiggerLargeOz] = jiggers[0].split('-').map(Number);
       const barTools = [...document.querySelectorAll('[data-set-tool]:checked')].map(el => el.dataset.setTool);
       await updateDoc(doc(db, 'homebar_households', state.householdId), {
-        name, jiggerSmallOz, jiggerLargeOz, barTools
+        name, jiggers, jiggerSmallOz, jiggerLargeOz, barTools
       });
-      showToast('Household & bar tools saved!');
+      await upsertUserHouseholdMembership(state.householdId, name, getCurrentUserRole(), true).catch(() => {});
+      showToast('Bar, jiggers & tools saved!');
     });
 
     $('gemini-settings-form').addEventListener('submit', async (e) => {
@@ -5009,6 +6040,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     // =========================================================================
     // 9. BOOTSTRAP INVITE CAPTURE, PASSWORDLESS LINK CHECK & AUTH LISTENER
     // =========================================================================
+    bindAutoExpand(document);
     captureUrlInviteParam();
 
     onAuthStateChanged(auth, (user) => {
