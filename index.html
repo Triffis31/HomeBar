@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -839,22 +838,208 @@
       return { state: 'fresh', days: left, label: `Peak ${left}d left`, cls: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' };
     }
 
+    // Main base-liquor classifier so running out of a specific brand (e.g. Heaven Hill)
+    // still marks a recipe Ready Tonight if another bottle of the same liquor type is in stock.
+    const MAIN_LIQUOR_LABELS = {
+      bourbon: 'Bourbon',
+      rye: 'Rye Whiskey',
+      scotch: 'Scotch',
+      whiskey: 'Whiskey',
+      gin: 'Gin',
+      vodka: 'Vodka',
+      tequila: 'Tequila',
+      mezcal: 'Mezcal',
+      rum: 'Rum',
+      brandy: 'Brandy / Cognac'
+    };
+
+    const FLAVORED_SPIRIT_RE = /\b(peanut butter|skrewball|banana|howler head|cinnamon whiskey|fireball|salted caramel|flavored|flavoured|honey whiskey|apple whiskey|peach whiskey|spiced rum|coconut rum|malibu|sloe gin)\b/i;
+
+    const NON_MAIN_LIQUOR_RE = /\b(liqueur|amaro|nonino|aperol|campari|vermouth|bitters|syrup|juice|soda|tonic|ginger beer|ginger ale|cider|espresso|coffee|cream|baileys|irish cream|milk|honey|maple|sugar|grenadine|cointreau|triple sec|curacao|cura[cç]ao|grand marnier|licor 43|allspice|dram|limoncello|amaretto|disaronno|chartreuse|benedictine|b[eé]n[eé]dictine|maraschino|st\.?\s*germain|elderflower|chambord|kahl[uú]a|cacao|schnapps|prosecco|champagne|cava|wine|sherry|port|fernet|cynar|suze|averna|montenegro|braulio|lillet|cocchi|carpano|punt e mes|peychaud|falernum|orgeat|midori|frangelico|galliano|drambuie|pimm'?s|cassis|creme de|cr[eè]me de|lemon|lemons|lime|limes|orange|oranges|grapefruit|cranberry|cranberries|pineapple|apple|apples|pear|cherry|cherries|olive|olives|rosemary|mint|basil|cinnamon|clove|cloves|anise|nutmeg|egg|water|ice|salt|pepper|chocolate|cocoa|coconut|tea)\b/i;
+
+    const BOURBON_BRAND_RE = /\b(heaven hill|bulleit bourbon|eagle rare|larceny|remus|angel'?s envy|high west|maker'?s mark|woodford|buffalo trace|wild turkey|elijah craig|four roses|knob creek|jim beam|old forester|michter'?s\s+bourbon|blanton'?s|weller|basil hayden|evan williams|booker'?s|baker'?s|1792|russell'?s reserve|old grand-?dad|bottled-in-bond|\bbib\b)\b/i;
+    const RYE_BRAND_RE = /\b(bulleit 95|rittenhouse|sazerac|whistlepig|pikesville|michter'?s.*rye|old overholt|templeton|double rye|indiana rye)\b/i;
+    const GIN_BRAND_RE = /\b(mermaid gin|hendrick'?s|tanqueray|bombay|beefeater|botanist|monkey 47|plymouth|aviation gin|empress|roku|sipsmith|barr hill|ford'?s gin)\b/i;
+    const VODKA_BRAND_RE = /\b(ketel one|tito'?s|grey goose|belvedere|absolut|smirnoff|stolichnaya|stoli|chopin|haku|reyka|wheatley)\b/i;
+    const TEQUILA_BRAND_RE = /\b(casamigos|1800|don julio|patr[oó]n|espol[oò]n|fortaleza|tequila ocho|el tesoro|herradura|cazadores|olmeca altos|altos|milagro|hornitos|teremana|clase azul|siete leguas|blanco tequila|reposado tequila|a[nñ]ejo tequila)\b/i;
+    const RUM_BRAND_RE = /\b(appleton|mount gay|planteray|plantation|flor de ca[nñ]a|el dorado|goslings|myers'?s|bacardi|havana club|diplom[aá]tico|zacapa|smith & cross|wray & nephew|probitas|real mccoy|barbancourt)\b/i;
+    const SCOTCH_BRAND_RE = /\b(johnnie walker|macallan|glenfiddich|glenlivet|lagavulin|laphroaig|ardbeg|balvenie|talisker|oban|monkey shoulder|dewar'?s|chivas|highland park|springbank|bruichladdich|single malt)\b/i;
+    const BRANDY_BRAND_RE = /\b(hennessy|r[eé]my martin|courvoisier|martell|pierre ferrand|st-?r[eé]my|laird'?s|applejack|calvados|armagnac|pisco|cognac|brandy)\b/i;
+
+    function classifyTextAsMainLiquors(rawText, isInventoryContext = false) {
+      const text = String(rawText || '');
+      if (!text.trim()) return [];
+      if (FLAVORED_SPIRIT_RE.test(text)) return [];
+
+      // Strip "high-rye" so high-rye bourbons like Bulleit Bourbon aren't misclassified as Rye
+      const clean = text.toLowerCase().replace(/high[\s-]+rye/g, '');
+
+      // When parsing a recipe ingredient (not an inventory item), ignore obvious modifiers/mixers
+      if (!isInventoryContext && NON_MAIN_LIQUOR_RE.test(clean)) {
+        return [];
+      }
+
+      const types = new Set();
+
+      if (/\bbourbon\b/.test(clean) || BOURBON_BRAND_RE.test(clean)) {
+        types.add('bourbon');
+        types.add('whiskey');
+      }
+      if (/\brye\b/.test(clean) || RYE_BRAND_RE.test(clean)) {
+        types.add('rye');
+        types.add('whiskey');
+      }
+      if (/\bscotch\b/.test(clean) || SCOTCH_BRAND_RE.test(clean)) {
+        types.add('scotch');
+        types.add('whiskey');
+      }
+      if (/\b(whiskey|whisky)\b/.test(clean) && types.size === 0) {
+        types.add('whiskey');
+      }
+      if (/\bgin\b/.test(clean) || GIN_BRAND_RE.test(clean)) {
+        types.add('gin');
+      }
+      if (/\bvodka\b/.test(clean) || VODKA_BRAND_RE.test(clean)) {
+        types.add('vodka');
+      }
+      if (/\bmezcal\b/.test(clean)) {
+        types.add('mezcal');
+      }
+      if (/\btequila\b/.test(clean) || TEQUILA_BRAND_RE.test(clean)) {
+        types.add('tequila');
+      }
+      if (/\brum\b/.test(clean) || RUM_BRAND_RE.test(clean)) {
+        types.add('rum');
+      }
+      if (BRANDY_BRAND_RE.test(clean)) {
+        types.add('brandy');
+      }
+
+      return [...types];
+    }
+
+    function classifyInventoryItemAsMainLiquors(item) {
+      if (!item) return [];
+      const cat = String(item.category || '');
+      const role = String(item.bottleRole || '').toLowerCase();
+      if (role === 'modifier' || role === 'mixer' || role === 'garnish') return [];
+      if (['Liqueurs & Amari', 'Vermouth & Aperitifs', 'Bitters', 'Syrups & Mixers', 'Garnishes & Pantry'].includes(cat)) {
+        return [];
+      }
+
+      const fullText = `${item.name || ''} ${item.brand || ''} ${item.notes || ''}`;
+      if (FLAVORED_SPIRIT_RE.test(fullText)) return [];
+
+      const types = new Set(classifyTextAsMainLiquors(fullText, true));
+
+      // Also use the item's Bar Category as a reliable fallback
+      if (cat === 'Gin') types.add('gin');
+      else if (cat === 'Vodka') types.add('vodka');
+      else if (cat === 'Rum') types.add('rum');
+      else if (cat === 'Tequila & Agave') {
+        if (!types.has('mezcal')) types.add('tequila');
+      } else if (cat === 'Whiskey & Bourbon') {
+        types.add('whiskey');
+        // If it's in Whiskey & Bourbon and isn't explicitly Rye, Scotch, Irish, Canadian, or Japanese, treat as Bourbon too
+        const lower = fullText.toLowerCase();
+        if (!types.has('rye') && !types.has('scotch') && !/\b(irish|jameson|redbreast|bushmills|canadian|crown royal|japanese|hibiki|yamazaki|suntory|toki)\b/.test(lower)) {
+          types.add('bourbon');
+        }
+      }
+
+      return [...types];
+    }
+
+    function getInStockLiquorSubstitutes(inStockItems, requiredTypes) {
+      // If a recipe asks for a specific whiskey subtype (bourbon, rye, scotch), match that subtype
+      // rather than falling back to generic "whiskey"
+      const specificTypes = requiredTypes.filter(t => t !== 'whiskey');
+      const targetTypes = specificTypes.length ? specificTypes : requiredTypes;
+      if (!targetTypes.length) return [];
+
+      const roleRank = { workhorse: 0, '': 1, sipper: 2 };
+      const statusRank = { opened: 0, low: 1, unopened: 2 };
+
+      return inStockItems
+        .filter(item => {
+          const itemTypes = classifyInventoryItemAsMainLiquors(item);
+          return targetTypes.some(t => itemTypes.includes(t));
+        })
+        .sort((a, b) =>
+          (roleRank[a.bottleRole || ''] ?? 1) - (roleRank[b.bottleRole || ''] ?? 1) ||
+          (statusRank[a.status || 'opened'] ?? 1) - (statusRank[b.status || 'opened'] ?? 1) ||
+          (a.name || '').localeCompare(b.name || '')
+        );
+    }
+
     function evaluateRecipeAvailability(recipe) {
       const inStockItems = state.inventory.filter(i => i.status !== 'empty');
       const stockText = inStockItems.map(i => `${i.name} ${i.brand || ''} ${i.category || ''} ${i.notes || ''}`.toLowerCase());
+      const ingredients = recipe.ingredients || [];
+
+      // Pre-check whether any ingredient already explicitly names the recipe's main base spirit
+      const baseSpiritTypes = classifyTextAsMainLiquors(String(recipe.baseSpirit || ''));
+      const explicitTypesByIdx = ingredients.map(ing => {
+        if (ing.spiritType) {
+          const t = classifyTextAsMainLiquors(String(ing.spiritType));
+          if (t.length) return t;
+        }
+        const ingName = String(ing.name || '');
+        if (FLAVORED_SPIRIT_RE.test(ingName) || NON_MAIN_LIQUOR_RE.test(ingName)) return [];
+
+        const combined = [ingName, ...(Array.isArray(ing.matchAny) ? ing.matchAny : [])].join(' ');
+        const direct = classifyTextAsMainLiquors(combined);
+        if (direct.length) return direct;
+
+        // Check full inventory (including empty bottles) so a ran-out brand like "Heaven Hill Bottled-in-Bond"
+        // is immediately recognized as its spirit type (Bourbon)
+        const ingLower = ingName.toLowerCase().replace(/\(.*?\)/g, '').trim();
+        if (ingLower.length >= 3) {
+          const invMatch = state.inventory.find(item => {
+            const iName = (item.name || '').toLowerCase();
+            return iName && (iName === ingLower || iName.includes(ingLower) || ingLower.includes(iName));
+          });
+          if (invMatch) return classifyInventoryItemAsMainLiquors(invMatch);
+        }
+        return [];
+      });
+
+      const hasExplicitBaseSpirit = explicitTypesByIdx.some(types => types.length > 0);
+
+      // If no ingredient explicitly matched a spirit type, pick at most ONE best candidate
+      // (largest non-modifier pour >= 0.5 oz) to inherit recipe.baseSpirit
+      let fallbackSpiritIdx = -1;
+      if (baseSpiritTypes.length && !hasExplicitBaseSpirit) {
+        let bestAmt = -1;
+        ingredients.forEach((ing, idx) => {
+          if (ing.optional) return;
+          const ingName = String(ing.name || '');
+          if (FLAVORED_SPIRIT_RE.test(ingName) || NON_MAIN_LIQUOR_RE.test(ingName)) return;
+          const unit = String(ing.unit || '').toLowerCase();
+          if (unit && !/^(oz|ml|cl|part|parts|shot|shots)$/.test(unit)) return;
+          const amtNum = parseFloat(String(ing.amount || '').replace(/[^\d.]/g, ''));
+          const score = isNaN(amtNum) ? 1 : amtNum;
+          if (score >= 0.5 && score > bestAmt) {
+            bestAmt = score;
+            fallbackSpiritIdx = idx;
+          }
+        });
+      }
 
       const missing = [];
       const matched = [];
-      for (const ing of (recipe.ingredients || [])) {
+      const substitutions = [];
+
+      ingredients.forEach((ing, idx) => {
         if (ing.optional) {
-          matched.push({ ...ing, available: true });
-          continue;
+          matched.push({ ...ing, available: true, substituted: false });
+          return;
         }
         const keywords = Array.isArray(ing.matchAny) && ing.matchAny.length
           ? ing.matchAny.map(k => k.toLowerCase())
           : [String(ing.name || '').toLowerCase().replace(/\(.*?\)/g, '').trim()];
 
-        const found = keywords.some(kw => {
+        const exactFound = keywords.some(kw => {
           if (!kw) return false;
           if (stockText.some(st => st.includes(kw))) return true;
           const parts = kw.split(/\s+/).filter(w => w.length >= 4 && !['fresh', 'juice', 'syrup', 'bitters', 'sweet', 'spiced', 'small', 'large', 'splash'].includes(w));
@@ -862,16 +1047,45 @@
           return false;
         });
 
-        if (found) matched.push({ ...ing, available: true });
-        else {
-          missing.push(ing.name);
-          matched.push({ ...ing, available: false });
+        if (exactFound) {
+          matched.push({ ...ing, available: true, substituted: false });
+          return;
         }
-      }
+
+        // Exact recommended bottle wasn't in stock — check if it's a main liquor and another bottle of the same type is in stock
+        const liquorTypes = explicitTypesByIdx[idx].length
+          ? explicitTypesByIdx[idx]
+          : (idx === fallbackSpiritIdx ? baseSpiritTypes : []);
+
+        if (liquorTypes.length) {
+          const subs = getInStockLiquorSubstitutes(inStockItems, liquorTypes);
+          if (subs.length) {
+            const primaryType = liquorTypes.find(t => t !== 'whiskey') || liquorTypes[0];
+            const spiritLabel = MAIN_LIQUOR_LABELS[primaryType] || primaryType;
+            const subNames = subs.map(s => s.name);
+            const entry = {
+              ...ing,
+              available: true,
+              substituted: true,
+              spiritLabel,
+              substitutes: subNames
+            };
+            matched.push(entry);
+            substitutions.push(entry);
+            return;
+          }
+        }
+
+        missing.push(ing.name);
+        matched.push({ ...ing, available: false, substituted: false });
+      });
+
       return {
         ready: missing.length === 0,
         missingCount: missing.length,
         missing,
+        hasSubstitutions: substitutions.length > 0,
+        substitutions,
         ingredientsWithStatus: matched
       };
     }
@@ -1591,7 +1805,12 @@
               </div>
             </div>
             ${recipe.tagline ? `<p class="text-xs text-bar-muted mt-1.5 line-clamp-2">${esc(recipe.tagline)}</p>` : ''}
-            ${!avail.ready ? `<p class="text-[11px] text-rose-300/90 mt-2">Need: ${esc(avail.missing.join(', '))}</p>` : ''}
+            ${!avail.ready
+              ? `<p class="text-[11px] text-rose-300/90 mt-2">Need: ${esc(avail.missing.join(', '))}</p>`
+              : (avail.hasSubstitutions
+                  ? `<p class="text-[11px] text-emerald-300/90 mt-2">⇄ Sub any ${esc(avail.substitutions[0].spiritLabel)} (e.g. ${esc(avail.substitutions[0].substitutes[0])})</p>`
+                  : '')
+            }
           </div>
           <div class="flex items-center justify-between pt-2 border-t border-bar-border text-[11px] text-bar-muted">
             <span>${(recipe.ingredients || []).length} ingredients</span>
@@ -2186,11 +2405,14 @@ Return strict JSON with this exact schema:
             <h4 class="font-bold uppercase tracking-wider text-[10px] text-bar-muted">Ingredients</h4>
             <ul class="space-y-1.5 text-sm">
               ${avail.ingredientsWithStatus.map(ing => `
-                <li class="flex items-center justify-between gap-2">
-                  <span class="${ing.available ? 'text-bar-cream' : 'text-rose-300'}">
-                    ${ing.available ? '✓' : '✕'} <strong>${esc(ing.amount || '')} ${esc(ing.unit || '')}</strong> ${esc(ing.name)}
-                    ${ing.optional ? '<span class="text-xs text-bar-muted">(optional)</span>' : ''}
-                  </span>
+                <li class="space-y-0.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="${ing.substituted ? 'text-emerald-200' : (ing.available ? 'text-bar-cream' : 'text-rose-300')}">
+                      ${ing.substituted ? '⇄' : (ing.available ? '✓' : '✕')} <strong>${esc(ing.amount || '')} ${esc(ing.unit || '')}</strong> ${esc(ing.name)}
+                      ${ing.optional ? '<span class="text-xs text-bar-muted">(optional)</span>' : ''}
+                    </span>
+                  </div>
+                  ${ing.substituted ? `<p class="pl-4 text-[11px] text-amber-300/90">Out of this bottle — use any in-stock ${esc(ing.spiritLabel)} (e.g. ${esc(ing.substitutes.slice(0, 3).join(', '))})</p>` : ''}
                 </li>`).join('')}
             </ul>
           </div>
@@ -2218,7 +2440,10 @@ Return strict JSON with this exact schema:
         openLogPourModal({
           drinkName: recipe.name,
           recipeId: recipe.id,
-          bottlesUsed: (recipe.ingredients || []).map(i => i.name).slice(0, 3).join(', ')
+          bottlesUsed: avail.ingredientsWithStatus
+            .map(i => (i.substituted && i.substitutes?.length) ? i.substitutes[0] : i.name)
+            .slice(0, 3)
+            .join(', ')
         });
       });
 
@@ -2692,7 +2917,7 @@ Return STRICT JSON matching this schema:
       "baseSpirit": "Bourbon | Rye | Gin | Vodka | Tequila | Rum | Liqueur",
       "method": "stir | shake | build | hot",
       "ingredients": [
-        { "name": "Exact bottle/ingredient name", "amount": "1.5", "unit": "oz", "inStock": true }
+        { "name": "Exact bottle/ingredient name", "amount": "1.5", "unit": "oz", "inStock": true, "spiritType": "Bourbon | Rye | Gin | Vodka | Tequila | Mezcal | Rum | Scotch | Brandy | empty string if mixer/liqueur/garnish" }
       ],
       "missingIngredients": [],
       "garnish": "Garnish description",
