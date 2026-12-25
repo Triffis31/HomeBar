@@ -2103,8 +2103,7 @@
               const keys = await cache.keys();
               await Promise.all(keys.map((k) => cache.delete(k)));
 
-              const combinedText = [meta.url, meta.text, meta.title].filter(Boolean).join('
-').trim();
+              const combinedText = [meta.url, meta.text, meta.title].filter(Boolean).join('\n').trim();
               const igUrl = extractInstagramUrlFromText(combinedText);
 
               if (files.length) {
