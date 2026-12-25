@@ -328,9 +328,10 @@
               class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-bar-card border border-bar-border text-sm text-bar-cream placeholder-bar-muted/60 focus:outline-none focus:border-amber-500" />
             <svg class="w-4 h-4 text-bar-muted absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </div>
-          <div id="rec-action-btns" class="flex items-center gap-2">
+          <div id="rec-action-btns" class="flex items-center gap-2 flex-wrap">
+            <button id="btn-import-recipe" class="px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition">📥 Import</button>
             <button id="btn-open-menu-creator" class="px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 text-xs font-bold transition">📜 Menu</button>
-            <button id="btn-add-recipe" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition">+ New Recipe</button>
+            <button id="btn-add-recipe" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg text-xs font-bold transition">+ New</button>
           </div>
         </div>
 
@@ -685,6 +686,52 @@
               </form>
             </div>
 
+            <!-- Recipe Importer (Instagram Bridge + Android/iOS Share Setup) -->
+            <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-bold text-bar-cream">📥 Instagram & Recipe Importer</h3>
+                  <p class="text-xs text-bar-muted mt-0.5">Connect your free Cloudflare Worker to share Instagram Reels & posts straight into Recipes.</p>
+                </div>
+                <span id="set-ig-bridge-status" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-bar-elevated text-bar-muted border border-bar-border shrink-0">Not Connected</span>
+              </div>
+
+              <form id="ig-bridge-settings-form" class="space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Worker Bridge URL <span class="normal-case font-normal">(optional override)</span></label>
+                    <input id="set-ig-bridge-url" type="url" placeholder="https://homebar-ig.yourname.workers.dev"
+                      class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-bar-muted mb-1">Bridge Secret</label>
+                    <input id="set-ig-bridge-secret" type="password" placeholder="Matches BRIDGE_SECRET"
+                      class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-xs text-bar-cream focus:outline-none focus:border-amber-500" />
+                  </div>
+                </div>
+                <p id="set-ig-bridge-hint" class="text-[11px] text-bar-muted">Tip: Store <code class="text-amber-300">workerUrl</code> &amp; <code class="text-amber-300">secret</code> in Firestore <code class="text-amber-300">homebar_config/instagram</code> to share across all households automatically, or paste them here for this household.</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-xs">Save Bridge Settings</button>
+                  <button type="button" id="btn-test-ig-bridge" class="px-3.5 py-2 rounded-xl bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-bar-cream font-semibold text-xs">Test Connection</button>
+                </div>
+              </form>
+
+              <div class="pt-3 border-t border-bar-border space-y-2">
+                <p class="text-xs font-bold text-bar-cream">📱 One-Tap Share from Instagram (Android &amp; iPhone)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] text-bar-muted">
+                  <div class="p-3 rounded-xl bg-bar-bg border border-bar-border space-y-1">
+                    <p class="font-bold text-emerald-300">🤖 Android (Chrome PWA)</p>
+                    <p>Re-open or reinstall the Home Bar app from Chrome so Android registers the updated manifest. Then tap <strong>Share → Home Bar</strong> on any Instagram post, photo, video, or Deglaze PDF.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-bar-bg border border-bar-border space-y-1.5">
+                    <p class="font-bold text-sky-300">🍎 iPhone / iOS (Apple Shortcut)</p>
+                    <p>In the iOS <strong>Shortcuts</strong> app, create a 3-action shortcut with <em>Show in Share Sheet</em> ON (URLs): 1) URL Encode Shortcut Input → 2) Text: Base URL + Encoded Input → 3) Open URLs.</p>
+                    <button type="button" id="btn-copy-ios-shortcut-url" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-bold text-[11px] hover:bg-sky-500/25">📋 Copy iOS Shortcut Base URL</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Starter Data & Backup -->
             <div class="bg-bar-card border border-bar-border rounded-2xl p-5 space-y-3">
               <h3 class="text-base font-bold text-bar-cream">Recipes & Backup</h3>
@@ -969,6 +1016,8 @@
       householdId: '',
       household: null,
       backendGeminiKey: '',
+      backendInstagramBridge: { url: '', secret: '' },
+      pendingShareImport: null,
       pendingInviteHouseholdId: '',
       pendingInviteHouseholdName: '',
       pendingInviteRole: 'member',
@@ -1075,6 +1124,21 @@
       return (HARDCODED_GEMINI_API_KEY || '').trim()
         || (state.backendGeminiKey || '').trim()
         || (state.household?.geminiApiKey || '').trim();
+    }
+
+    function getInstagramBridgeConfig() {
+      const hhUrl = (state.household?.instagramBridgeUrl || '').trim();
+      const hhSecret = (state.household?.instagramBridgeSecret || '').trim();
+      const bkUrl = (state.backendInstagramBridge?.url || '').trim();
+      const bkSecret = (state.backendInstagramBridge?.secret || '').trim();
+      if (hhUrl) return { url: hhUrl.replace(/\/+$/, ''), secret: hhSecret || bkSecret, source: 'household' };
+      if (bkUrl) return { url: bkUrl.replace(/\/+$/, ''), secret: bkSecret, source: 'backend' };
+      return { url: '', secret: '', source: '' };
+    }
+
+    function extractInstagramUrlFromText(raw) {
+      const m = String(raw || '').match(/https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/[^\s"'<>]+/i);
+      return m ? m[0].trim() : '';
     }
 
     let toastTimer;
@@ -1969,6 +2033,8 @@
     const EMAIL_LINK_STORAGE_KEY = 'hb_emailForSignIn';
     const INVITE_HH_STORAGE_KEY = 'hb_pendingInviteHousehold';
     const INVITE_ROLE_STORAGE_KEY = 'hb_pendingInviteRole';
+    const IMPORT_PENDING_STORAGE_KEY = 'hb_pendingShareImport';
+    const SHARE_CACHE_NAME = 'home-bar-share-v1';
     let authFlowBusy = false;
     let lastRequestedEmail = '';
 
@@ -1990,6 +2056,90 @@
         if (savedRole) state.pendingInviteRole = savedRole === 'guest' ? 'guest' : 'member';
       }
       updateAuthInviteBanner();
+    }
+
+    async function captureIncomingShareParams() {
+      const params = new URLSearchParams(window.location.search);
+      const importUrl = (params.get('import_url') || '').trim();
+      const importText = (params.get('import_text') || '').trim();
+      const sharedFlag = params.get('shared') === '1';
+
+      if (importUrl || importText) {
+        const igUrl = extractInstagramUrlFromText(importUrl || importText);
+        const payload = igUrl
+          ? { tab: 'instagram', url: igUrl, autoRun: true }
+          : (importUrl
+              ? { tab: 'instagram', url: importUrl, autoRun: false }
+              : { tab: 'text', text: importText, autoRun: false });
+        state.pendingShareImport = payload;
+        try { window.localStorage.setItem(IMPORT_PENDING_STORAGE_KEY, JSON.stringify(payload)); } catch {}
+        params.delete('import_url');
+        params.delete('import_text');
+        const nextQuery = params.toString();
+        window.history.replaceState({}, document.title, window.location.pathname + (nextQuery ? `?${nextQuery}` : ''));
+        return;
+      }
+
+      if (sharedFlag) {
+        params.delete('shared');
+        const nextQuery = params.toString();
+        window.history.replaceState({}, document.title, window.location.pathname + (nextQuery ? `?${nextQuery}` : ''));
+
+        try {
+          if ('caches' in window) {
+            const cache = await caches.open(SHARE_CACHE_NAME);
+            const metaRes = await cache.match('./__hb_share_meta__');
+            if (metaRes) {
+              const meta = await metaRes.json();
+              const files = [];
+              for (const fm of (meta.files || [])) {
+                const fRes = await cache.match(fm.key);
+                if (fRes) {
+                  const blob = await fRes.blob();
+                  files.push(new File([blob], fm.name || 'shared-file', { type: fm.type || blob.type || 'application/octet-stream' }));
+                }
+              }
+              // Clean up share cache right after reading
+              const keys = await cache.keys();
+              await Promise.all(keys.map((k) => cache.delete(k)));
+
+              const combinedText = [meta.url, meta.text, meta.title].filter(Boolean).join('
+').trim();
+              const igUrl = extractInstagramUrlFromText(combinedText);
+
+              if (files.length) {
+                state.pendingShareImport = { tab: 'media', files, text: combinedText, autoRun: true };
+              } else if (igUrl) {
+                state.pendingShareImport = { tab: 'instagram', url: igUrl, autoRun: true };
+                try { window.localStorage.setItem(IMPORT_PENDING_STORAGE_KEY, JSON.stringify(state.pendingShareImport)); } catch {}
+              } else if (combinedText) {
+                state.pendingShareImport = { tab: 'text', text: combinedText, autoRun: false };
+                try { window.localStorage.setItem(IMPORT_PENDING_STORAGE_KEY, JSON.stringify(state.pendingShareImport)); } catch {}
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Could not read Web Share Target cache:', err);
+        }
+        return;
+      }
+
+      // Restore any pending URL/text share that waited through login
+      try {
+        const saved = window.localStorage.getItem(IMPORT_PENDING_STORAGE_KEY);
+        if (saved && !state.pendingShareImport) {
+          state.pendingShareImport = JSON.parse(saved);
+        }
+      } catch {}
+    }
+
+    function consumePendingShareImport() {
+      if (!state.pendingShareImport || isGuestMode()) return;
+      const pending = state.pendingShareImport;
+      state.pendingShareImport = null;
+      try { window.localStorage.removeItem(IMPORT_PENDING_STORAGE_KEY); } catch {}
+      switchTab('recipes');
+      setTimeout(() => openImportRecipeModal(pending), 120);
     }
 
     function updateAuthInviteBanner() {
@@ -2558,13 +2708,36 @@
     async function loadBackendGeminiKey() {
       if ((HARDCODED_GEMINI_API_KEY || '').trim()) {
         state.backendGeminiKey = HARDCODED_GEMINI_API_KEY.trim();
-        return;
+      } else {
+        try {
+          const snap = await getDoc(doc(db, 'homebar_config', 'gemini'));
+          if (snap.exists()) {
+            const d = snap.data() || {};
+            state.backendGeminiKey = (d.apiKey || '').trim();
+            if (d.instagramBridgeUrl) {
+              state.backendInstagramBridge = {
+                url: String(d.instagramBridgeUrl || '').trim(),
+                secret: String(d.instagramBridgeSecret || '').trim()
+              };
+            }
+          }
+        } catch (err) {
+          console.warn('Could not read homebar_config/gemini:', err.message);
+        }
       }
+
       try {
-        const snap = await getDoc(doc(db, 'homebar_config', 'gemini'));
-        if (snap.exists()) state.backendGeminiKey = (snap.data()?.apiKey || '').trim();
+        const igSnap = await getDoc(doc(db, 'homebar_config', 'instagram'));
+        if (igSnap.exists()) {
+          const ig = igSnap.data() || {};
+          const wUrl = String(ig.workerUrl || ig.url || '').trim();
+          const wSecret = String(ig.secret || '').trim();
+          if (wUrl) {
+            state.backendInstagramBridge = { url: wUrl, secret: wSecret };
+          }
+        }
       } catch (err) {
-        console.warn('Could not read homebar_config/gemini:', err.message);
+        console.warn('Could not read homebar_config/instagram:', err.message);
       }
     }
 
@@ -2788,6 +2961,8 @@
         renderHistoryTab();
         renderAiControls();
       }));
+
+      consumePendingShareImport();
     }
 
     function applyRolePermissions() {
@@ -3058,7 +3233,7 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="text-sm font-bold text-bar-cream leading-snug">${esc(recipe.name)}</h3>
-                <p class="text-[11px] text-amber-400/90 mt-0.5">${esc(recipe.baseSpirit || 'Mixed')} • ${esc((recipe.method || 'stir').toUpperCase())}${recipe.source === 'ai' ? ' • ✨ AI' : ''}</p>
+                <p class="text-[11px] text-amber-400/90 mt-0.5">${esc(recipe.baseSpirit || 'Mixed')} • ${esc((recipe.method || 'stir').toUpperCase())}${recipe.source === 'ai' ? ' • ✨ AI' : (recipe.source === 'imported' ? (recipe.sourceType === 'instagram' ? ' • 📸 IG' : ' • 📥 Imported') : '')}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${avail.ready
@@ -3669,6 +3844,25 @@
       const modelSelect = $('set-gemini-model');
       const savedModel = state.household.geminiModel || 'gemini-helium';
       modelSelect.value = [...modelSelect.options].some(o => o.value === savedModel) ? savedModel : 'gemini-helium';
+
+      // Instagram Bridge Settings display
+      const bridgeCfg = getInstagramBridgeConfig();
+      const statusBadge = $('set-ig-bridge-status');
+      if (statusBadge) {
+        if (bridgeCfg.url) {
+          statusBadge.textContent = bridgeCfg.source === 'backend' ? '✓ Connected (Backend)' : '✓ Connected (Household)';
+          statusBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shrink-0';
+        } else {
+          statusBadge.textContent = 'Not Connected';
+          statusBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-bar-elevated text-bar-muted border border-bar-border shrink-0';
+        }
+      }
+      if ($('set-ig-bridge-url') && document.activeElement !== $('set-ig-bridge-url')) {
+        $('set-ig-bridge-url').value = state.household.instagramBridgeUrl || '';
+      }
+      if ($('set-ig-bridge-secret') && document.activeElement !== $('set-ig-bridge-secret')) {
+        $('set-ig-bridge-secret').value = state.household.instagramBridgeSecret || '';
+      }
     }
 
     // =========================================================================
@@ -4308,6 +4502,11 @@ Return strict JSON with this exact schema:
 
           ${recipe.garnish ? `<p class="text-sm"><strong class="text-amber-300">Garnish:</strong> ${esc(recipe.garnish)}</p>` : ''}
           ${recipe.instructions ? `<p class="text-sm leading-relaxed"><strong class="text-amber-300">Instructions:</strong> ${esc(recipe.instructions)}</p>` : ''}
+          ${(recipe.sourceUrl || recipe.sourceCredit) ? `
+            <div class="flex flex-wrap items-center gap-2 text-xs text-bar-muted pt-1">
+              ${recipe.sourceCredit ? `<span>📌 Source: <strong class="text-bar-cream">${esc(recipe.sourceCredit)}</strong></span>` : ''}
+              ${recipe.sourceUrl ? `<a href="${esc(recipe.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-semibold">🔗 Open Original Post ↗</a>` : ''}
+            </div>` : ''}
 
           ${isGuestMode() ? '' : `
           <div class="flex flex-wrap gap-2 pt-2 border-t border-bar-border">
@@ -4492,6 +4691,736 @@ Return STRICT JSON:
         showToast('Saved custom recipe!');
         closeModal();
       });
+    }
+
+    // --- UNIFIED RECIPE IMPORTER (INSTAGRAM BRIDGE + PHOTO/BOOK/VIDEO/PDF + TEXT) ---
+    function parseIngredientLine(line) {
+      const clean = String(line || '').trim();
+      if (!clean) return null;
+      const parts = clean.split('|');
+      let rawAmt = '';
+      let rawName = '';
+      if (parts.length >= 2) {
+        rawAmt = parts[0].trim();
+        rawName = parts.slice(1).join('|').trim();
+      } else {
+        const m = clean.match(/^([\d./–-]+\s*(?:oz|ml|cl|dash|dashes|barspoon|barspoons|tsp|tbsp|cup|cups|drop|drops|splash|part|parts|slice|slices|sprig|sprigs|leaf|leaves|wheel|wheels|wedge|wedges)?)\s+(.+)$/i);
+        if (m) { rawAmt = m[1].trim(); rawName = m[2].trim(); }
+        else { rawName = clean; }
+      }
+      const amtMatch = rawAmt.match(/^([\d./–-]+)\s*(.*)$/);
+      const amount = amtMatch ? amtMatch[1].trim() : rawAmt;
+      const unit = amtMatch ? amtMatch[2].trim() : '';
+
+      let name = rawName;
+      let spiritType = '';
+      if (!FLAVORED_SPIRIT_RE.test(name) && !NON_MAIN_LIQUOR_RE.test(name)) {
+        const types = classifyTextAsMainLiquors(name);
+        if (types.length) {
+          name = getGenericBaseSpiritName(name, types);
+          const primary = types.find((t) => t !== 'whiskey') || types[0];
+          spiritType = MAIN_LIQUOR_LABELS[primary] || name;
+        }
+      }
+      return { amount, unit, name, spiritType };
+    }
+
+    function formatIngredientsForEdit(ingredients) {
+      return (ingredients || []).map((ing) => {
+        const amt = [ing.amount, ing.unit].filter(Boolean).join(' ').trim();
+        return amt ? `${amt} | ${ing.name || ''}` : `${ing.name || ''}`;
+      }).join('\n');
+    }
+
+    function fileToCompressedImagePart(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error(`Invalid image file: ${file.name}`));
+          img.onload = () => {
+            const maxDim = 1600;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            resolve({ inline_data: { mime_type: 'image/jpeg', data: dataUrl.split(',')[1] } });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function fileToBase64Raw(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+        reader.onload = (ev) => {
+          const res = String(ev.target.result || '');
+          const comma = res.indexOf(',');
+          resolve(comma >= 0 ? res.slice(comma + 1) : res);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadBrowserFileToGeminiFilesApi(file, onStatus) {
+      const apiKey = getGeminiApiKey();
+      if (!apiKey) throw new Error('Gemini API key is not configured.');
+      const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'video/mp4');
+
+      if (onStatus) onStatus(`Uploading ${file.name} to Gemini…`);
+      const startRes = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': apiKey,
+          'X-Goog-Upload-Protocol': 'resumable',
+          'X-Goog-Upload-Command': 'start',
+          'X-Goog-Upload-Header-Content-Length': String(file.size),
+          'X-Goog-Upload-Header-Content-Type': mimeType,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ file: { display_name: file.name || 'recipe-media' } })
+      });
+      if (!startRes.ok) throw new Error(`File upload init failed (${startRes.status})`);
+      const uploadUrl = startRes.headers.get('x-goog-upload-url');
+      if (!uploadUrl) throw new Error('Gemini did not return an upload URL.');
+
+      const upRes = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'X-Goog-Upload-Offset': '0',
+          'X-Goog-Upload-Command': 'upload, finalize'
+        },
+        body: file
+      });
+      if (!upRes.ok) throw new Error(`File upload failed (${upRes.status})`);
+      const upJson = await upRes.json();
+      let fileInfo = upJson.file || upJson;
+
+      if (fileInfo?.state === 'PROCESSING' && fileInfo?.name) {
+        if (onStatus) onStatus('Processing video frames & audio…');
+        for (let i = 0; i < 18; i++) {
+          await new Promise((r) => setTimeout(r, 1800));
+          const poll = await fetch(`https://generativelanguage.googleapis.com/v1beta/${fileInfo.name}`, {
+            headers: { 'x-goog-api-key': apiKey }
+          });
+          if (poll.ok) {
+            const pJson = await poll.json();
+            fileInfo = pJson.file || pJson;
+            if (fileInfo.state === 'ACTIVE') break;
+            if (fileInfo.state === 'FAILED') throw new Error('Gemini failed to process the video.');
+          }
+        }
+      }
+      return {
+        name: fileInfo.name,
+        part: { file_data: { mime_type: fileInfo.mimeType || mimeType, file_uri: fileInfo.uri } }
+      };
+    }
+
+    function openImportRecipeModal(initial = {}) {
+      if (isGuestMode()) return;
+
+      const bridgeCfg = getInstagramBridgeConfig();
+      let activeTab = initial.tab || (bridgeCfg.url ? 'instagram' : 'media');
+      let queuedFiles = Array.isArray(initial.files) ? [...initial.files] : [];
+      let extractedRecipes = [];
+      let importMeta = { sourceType: activeTab, sourceUrl: '', sourceCredit: '' };
+      let busy = false;
+
+      const iosBaseUrl = `${window.location.origin}${window.location.pathname}?import_url=`;
+
+      openModal('📥 Import Cocktail Recipe', `
+        <div class="space-y-4 text-xs">
+          <!-- Mode Tabs -->
+          <div id="imp-tabs-bar" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bar-bg border border-bar-border">
+            <button type="button" data-imp-tab="instagram" class="imp-tab-btn py-2 px-2 rounded-lg text-[11px] font-bold transition">🔗 Instagram</button>
+            <button type="button" data-imp-tab="media" class="imp-tab-btn py-2 px-2 rounded-lg text-[11px] font-bold transition">📸 Photo / Video</button>
+            <button type="button" data-imp-tab="text" class="imp-tab-btn py-2 px-2 rounded-lg text-[11px] font-bold transition">📋 Paste Text</button>
+          </div>
+
+          <!-- PANE 1: INSTAGRAM LINK -->
+          <div id="imp-pane-instagram" class="space-y-3">
+            ${!bridgeCfg.url ? `
+              <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 space-y-1.5">
+                <p class="font-bold text-amber-300">Instagram Link Bridge not connected yet</p>
+                <p class="text-[11px] text-bar-cream/90 leading-relaxed">To paste or share Instagram links directly, deploy the free Cloudflare Worker and add its URL in <strong>Settings → Instagram &amp; Recipe Importer</strong> (or Firestore <code class="text-amber-300">homebar_config/instagram</code>).</p>
+                <button type="button" id="btn-imp-jump-media" class="text-[11px] font-bold text-emerald-300 underline">Or use 📸 Photo / Video / PDF right now →</button>
+              </div>` : `
+              <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300">
+                <span>✓ Instagram Bridge ready — reads captions, comments, carousels &amp; Reel audio</span>
+              </div>`}
+
+            <form id="imp-ig-form" class="space-y-2.5">
+              <div>
+                <label class="block text-bar-muted font-semibold mb-1">Instagram Reel or Post URL</label>
+                <input id="imp-ig-url" type="text" required value="${esc(initial.url || '')}" placeholder="https://www.instagram.com/reel/..."
+                  class="w-full px-3 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500" />
+                <p class="text-[10px] text-bar-muted mt-1">Works for any public creator Reel, photo post, or carousel. For private posts, screenshot or download the video and use the Photo / Video tab.</p>
+              </div>
+              <div>
+                <label class="block text-bar-muted font-semibold mb-1">Optional Note</label>
+                <input id="imp-ig-hint" type="text" placeholder="e.g. Only grab the second drink in the video"
+                  class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream focus:outline-none focus:border-amber-500" />
+              </div>
+              <button type="submit" id="btn-imp-run-ig" ${!bridgeCfg.url ? 'disabled' : ''} class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition disabled:opacity-45">
+                ✨ Fetch &amp; Extract Recipe
+              </button>
+            </form>
+          </div>
+
+          <!-- PANE 2: PHOTO / COOKBOOK / VIDEO / PDF -->
+          <div id="imp-pane-media" class="hidden space-y-3">
+            <p class="text-bar-muted leading-relaxed">Snap pages from a cocktail book, upload Instagram screenshots, a <strong>Deglaze PDF</strong>, or a downloaded <strong>.mp4 Reel</strong>. You can queue multiple photos at once — Gemini extracts every recipe it spots.</p>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label class="p-3.5 rounded-xl border-2 border-dashed border-amber-500/40 bg-bar-bg hover:bg-bar-elevated text-center cursor-pointer transition">
+                <input id="imp-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+                <div class="text-2xl mb-0.5">📷</div>
+                <p class="text-xs font-bold text-amber-300">Snap Book / Page</p>
+                <p class="text-[10px] text-bar-muted">Opens camera</p>
+              </label>
+              <label class="p-3.5 rounded-xl border-2 border-dashed border-emerald-500/40 bg-bar-bg hover:bg-bar-elevated text-center cursor-pointer transition">
+                <input id="imp-files-input" type="file" multiple accept="image/*,application/pdf,video/mp4,video/quicktime,.pdf,.mp4,.mov" class="hidden" />
+                <div class="text-2xl mb-0.5">📁</div>
+                <p class="text-xs font-bold text-emerald-300">Upload Files</p>
+                <p class="text-[10px] text-bar-muted">Photos, PDF, or MP4</p>
+              </label>
+            </div>
+
+            <div id="imp-file-queue" class="space-y-1.5"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-bar-muted font-semibold mb-1">Source / Book Title <span class="font-normal">(optional)</span></label>
+                <input id="imp-media-credit" type="text" placeholder="e.g. Cocktail Codex p. 84"
+                  class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label class="block text-bar-muted font-semibold mb-1">Note for Gemini <span class="font-normal">(optional)</span></label>
+                <input id="imp-media-hint" type="text" placeholder="e.g. Only extract the left page"
+                  class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+
+            <button type="button" id="btn-imp-run-media" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition disabled:opacity-45">
+              ✨ Extract Recipe(s) with Gemini
+            </button>
+          </div>
+
+          <!-- PANE 3: PASTE TEXT / CAPTION -->
+          <div id="imp-pane-text" class="hidden space-y-3">
+            <form id="imp-text-form" class="space-y-2.5">
+              <div>
+                <label class="block text-bar-muted font-semibold mb-1">Paste Caption, Blog Recipe, or Notes *</label>
+                <textarea id="imp-text-input" rows="4" required placeholder="Paste copied Instagram caption, ingredients, or recipe notes here…"
+                  class="auto-expand w-full px-3 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-sm text-bar-cream focus:outline-none focus:border-amber-500">${esc(initial.text || '')}</textarea>
+              </div>
+              <div>
+                <label class="block text-bar-muted font-semibold mb-1">Source Credit or URL <span class="font-normal">(optional)</span></label>
+                <input id="imp-text-credit" type="text" placeholder="e.g. @anderserickson or PunchDrink"
+                  class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream focus:outline-none focus:border-amber-500" />
+              </div>
+              <button type="submit" id="btn-imp-run-text" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm transition disabled:opacity-45">
+                ✨ Parse Recipe with Gemini
+              </button>
+            </form>
+          </div>
+
+          <!-- STATUS BANNER -->
+          <div id="imp-status" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-center text-amber-300 font-semibold animate-pulse">
+            Analyzing with Gemini…
+          </div>
+
+          <!-- ERROR BANNER -->
+          <div id="imp-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 leading-relaxed"></div>
+
+          <!-- REVIEW & SAVE RESULTS -->
+          <div id="imp-review-wrap" class="hidden space-y-3 pt-2 border-t border-bar-border"></div>
+
+          <!-- QUICK SHARE SETUP TIP -->
+          <details class="p-3 rounded-xl bg-bar-bg/70 border border-bar-border text-[11px] text-bar-muted">
+            <summary class="cursor-pointer font-semibold text-bar-cream select-none">📱 Tip: Share directly from Instagram (Android &amp; iPhone)</summary>
+            <div class="mt-2 space-y-2 leading-relaxed">
+              <p><strong class="text-emerald-300">Android:</strong> Open Home Bar from your Home Screen (or reinstall after updating) and tap <strong>Share → Home Bar</strong> in Instagram, Photos, or Deglaze.</p>
+              <p><strong class="text-sky-300">iPhone (iOS):</strong> Create a 3-step Apple Shortcut (<em>Show in Share Sheet</em> for URLs) that URL-encodes Shortcut Input and opens:</p>
+              <div class="flex items-center gap-1.5">
+                <code class="flex-1 px-2 py-1 rounded bg-bar-card border border-bar-border text-[10px] text-amber-300 truncate">${esc(iosBaseUrl)}</code>
+                <button type="button" id="btn-imp-copy-ios" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold shrink-0">Copy</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      `);
+
+      function setImportTab(tab) {
+        activeTab = tab;
+        ['instagram', 'media', 'text'].forEach((t) => {
+          $(`imp-pane-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.imp-tab-btn').forEach((btn) => {
+          const active = btn.dataset.impTab === tab;
+          btn.className = active
+            ? 'imp-tab-btn py-2 px-2 rounded-lg text-[11px] font-bold bg-amber-500 text-bar-bg transition'
+            : 'imp-tab-btn py-2 px-2 rounded-lg text-[11px] font-bold text-bar-muted hover:text-bar-cream transition';
+        });
+        $('imp-error').classList.add('hidden');
+      }
+
+      function setBusy(isBusy, msg = '') {
+        busy = isBusy;
+        $('imp-status').classList.toggle('hidden', !isBusy);
+        if (msg) $('imp-status').textContent = msg;
+        if (isBusy) $('imp-error').classList.add('hidden');
+        ['btn-imp-run-ig', 'btn-imp-run-media', 'btn-imp-run-text'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          if (id === 'btn-imp-run-ig' && !bridgeCfg.url) el.disabled = true;
+          else el.disabled = isBusy;
+        });
+      }
+
+      function showImportError(msg) {
+        $('imp-error').textContent = msg;
+        $('imp-error').classList.remove('hidden');
+      }
+
+      function renderFileQueue() {
+        const box = $('imp-file-queue');
+        if (!queuedFiles.length) {
+          box.innerHTML = '';
+          $('btn-imp-run-media').disabled = true;
+          return;
+        }
+        $('btn-imp-run-media').disabled = busy;
+        box.innerHTML = queuedFiles.map((f, idx) => {
+          const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+          const isVid = f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
+          const icon = isPdf ? '📄' : (isVid ? '🎬' : '🖼️');
+          const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bar-bg border border-bar-border">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base shrink-0">${icon}</span>
+                <div class="min-w-0">
+                  <p class="font-semibold text-bar-cream truncate">${esc(f.name || 'File')}</p>
+                  <p class="text-[10px] text-bar-muted">${isPdf ? 'PDF Document' : (isVid ? 'Video (audio + frames)' : 'Photo')} • ${sizeMb} MB</p>
+                </div>
+              </div>
+              <button type="button" data-imp-rm-file="${idx}" class="px-2 py-1 rounded-lg bg-bar-elevated text-bar-muted hover:text-rose-300 font-bold shrink-0">✕</button>
+            </div>`;
+        }).join('');
+      }
+
+      function renderReviewCards(recipes, meta = {}) {
+        extractedRecipes = recipes;
+        importMeta = meta;
+        const wrap = $('imp-review-wrap');
+
+        if (!recipes.length) {
+          wrap.innerHTML = `<p class="text-center py-4 text-rose-300 font-semibold">No cocktail recipes were detected. Try a clearer photo, different tab, or add a note pointing Gemini to the recipe.</p>`;
+          wrap.classList.remove('hidden');
+          return;
+        }
+
+        const existingNames = new Set(state.recipes.map((r) => (r.name || '').trim().toLowerCase()));
+        const mediaNote = meta.mediaAnalyzed
+          ? ` (analyzed ${meta.mediaAnalyzed === 'video' ? 'video audio + frames + caption' : meta.mediaAnalyzed})`
+          : '';
+
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-bold text-emerald-300">✓ Found ${recipes.length} recipe${recipes.length === 1 ? '' : 's'}${esc(mediaNote)} — review &amp; save:</p>
+          </div>
+          <div class="space-y-3 max-h-[52vh] overflow-y-auto pr-1">
+            ${recipes.map((r, idx) => {
+              const isDup = existingNames.has(String(r.name || '').trim().toLowerCase());
+              const baseGuess = SPIRIT_FILTER_OPTIONS.find((s) => String(r.baseSpirit || '').toLowerCase().includes(s.toLowerCase())) || 'Bourbon';
+              const methodGuess = ['stir', 'shake', 'build', 'hot'].includes(String(r.method || '').toLowerCase()) ? String(r.method).toLowerCase() : 'shake';
+              const normalizedIngs = (r.ingredients || []).map((ing) => {
+                const rawName = String(ing.name || '');
+                if (!FLAVORED_SPIRIT_RE.test(rawName) && !NON_MAIN_LIQUOR_RE.test(rawName)) {
+                  const types = ing.spiritType ? classifyTextAsMainLiquors(String(ing.spiritType)) : classifyTextAsMainLiquors(rawName);
+                  if (types.length) {
+                    return { ...ing, name: getGenericBaseSpiritName(rawName, types) };
+                  }
+                }
+                return ing;
+              });
+
+              return `
+                <div class="p-3.5 rounded-2xl bg-bar-bg border border-bar-border space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked data-rev-chk="${idx}" class="w-4 h-4 accent-amber-500 rounded" />
+                      <span class="font-bold text-amber-300">Save Recipe #${idx + 1}</span>
+                    </label>
+                    ${isDup ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">⚠️ Same name exists</span>' : ''}
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Cocktail Name</label>
+                    <input type="text" data-rev-name="${idx}" value="${esc(r.name || '')}" class="w-full px-3 py-1.5 rounded-xl bg-bar-card border border-bar-border text-sm font-bold text-bar-cream" />
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Base Spirit</label>
+                      <select data-rev-spirit="${idx}" class="w-full px-2.5 py-1.5 rounded-xl bg-bar-card border border-bar-border text-bar-cream">
+                        ${SPIRIT_FILTER_OPTIONS.map((s) => `<option value="${esc(s)}" ${baseGuess === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Method</label>
+                      <select data-rev-method="${idx}" class="w-full px-2.5 py-1.5 rounded-xl bg-bar-card border border-bar-border text-bar-cream">
+                        ${['stir', 'shake', 'build', 'hot'].map((m) => `<option value="${m}" ${methodGuess === m ? 'selected' : ''}>${m.charAt(0).toUpperCase() + m.slice(1)}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Short Tagline</label>
+                    <input type="text" data-rev-tagline="${idx}" value="${esc(r.tagline || '')}" class="w-full px-3 py-1.5 rounded-xl bg-bar-card border border-bar-border text-bar-cream" />
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Ingredients <span class="normal-case font-normal">(amount | generic spirit or mixer)</span></label>
+                    <textarea data-rev-ings="${idx}" rows="4" class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-bar-cream font-mono text-[11px]">${esc(formatIngredientsForEdit(normalizedIngs))}</textarea>
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Garnish</label>
+                    <input type="text" data-rev-garnish="${idx}" value="${esc(r.garnish || '')}" class="w-full px-3 py-1.5 rounded-xl bg-bar-card border border-bar-border text-bar-cream" />
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-bar-muted font-bold mb-1">Instructions</label>
+                    <textarea data-rev-inst="${idx}" rows="2" class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-card border border-bar-border text-bar-cream">${esc(r.instructions || '')}</textarea>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 items-center">
+                    <input type="text" data-rev-credit="${idx}" value="${esc(meta.sourceCredit || '')}" placeholder="Source (e.g. @bartender or book)" class="px-2.5 py-1.5 rounded-xl bg-bar-card border border-bar-border text-[11px] text-bar-muted" />
+                    <label class="flex items-center gap-1.5 cursor-pointer justify-end">
+                      <input type="checkbox" data-rev-fav="${idx}" class="w-3.5 h-3.5 accent-amber-500 rounded" />
+                      <span class="text-bar-cream font-semibold">Favorite ❤️</span>
+                    </label>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+          <button type="button" id="btn-imp-save-selected" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-bar-bg font-bold text-sm">
+            💾 Save Selected to Recipes
+          </button>`;
+
+        wrap.classList.remove('hidden');
+        bindAutoExpand(wrap);
+
+        $('btn-imp-save-selected').addEventListener('click', async () => {
+          const btn = $('btn-imp-save-selected');
+          btn.disabled = true;
+          btn.textContent = 'Saving…';
+          try {
+            const batch = writeBatch(db);
+            const now = new Date().toISOString();
+            let count = 0;
+
+            extractedRecipes.forEach((_, idx) => {
+              const chk = document.querySelector(`[data-rev-chk="${idx}"]`);
+              if (!chk?.checked) return;
+              const name = (document.querySelector(`[data-rev-name="${idx}"]`)?.value || '').trim();
+              if (!name) return;
+              const baseSpirit = document.querySelector(`[data-rev-spirit="${idx}"]`)?.value || 'Bourbon';
+              const method = document.querySelector(`[data-rev-method="${idx}"]`)?.value || 'shake';
+              const tagline = (document.querySelector(`[data-rev-tagline="${idx}"]`)?.value || '').trim();
+              const ingsRaw = (document.querySelector(`[data-rev-ings="${idx}"]`)?.value || '').split('\n');
+              const ingredients = ingsRaw.map(parseIngredientLine).filter(Boolean);
+              const garnish = (document.querySelector(`[data-rev-garnish="${idx}"]`)?.value || '').trim();
+              const instructions = (document.querySelector(`[data-rev-inst="${idx}"]`)?.value || '').trim();
+              const sourceCredit = (document.querySelector(`[data-rev-credit="${idx}"]`)?.value || '').trim();
+              const favorite = !!document.querySelector(`[data-rev-fav="${idx}"]`)?.checked;
+
+              const ref = doc(collection(db, 'homebar_households', state.householdId, 'recipes'));
+              batch.set(ref, {
+                name,
+                source: 'imported',
+                sourceType: importMeta.sourceType || activeTab,
+                sourceUrl: importMeta.sourceUrl || '',
+                sourceCredit,
+                baseSpirit,
+                method,
+                tagline,
+                ingredients,
+                garnish,
+                instructions,
+                favorite,
+                createdByUid: state.authUser?.uid || '',
+                createdAt: now
+              });
+              count++;
+            });
+
+            if (count === 0) {
+              showToast('Check at least one recipe with a name to save.');
+              btn.disabled = false;
+              btn.textContent = '💾 Save Selected to Recipes';
+              return;
+            }
+
+            await batch.commit();
+            showToast(`Imported ${count} recipe${count === 1 ? '' : 's'} into your Recipes! 🍸`);
+            closeModal();
+          } catch (err) {
+            console.error(err);
+            showToast('Save failed: ' + err.message);
+            btn.disabled = false;
+            btn.textContent = '💾 Save Selected to Recipes';
+          }
+        });
+      }
+
+      function buildExtractionPrompt(extraContext = '') {
+        return `You are a craft bartender extracting cocktail or drink recipe(s) from the provided media or text (cookbook pages, Instagram screenshots, Deglaze PDF, downloaded Reel video with audio/overlays, or pasted recipe text).
+Extract EVERY distinct cocktail or drink recipe shown or spoken (1 or more).
+${extraContext ? `ADDITIONAL CONTEXT / USER NOTE:\n${extraContext}\n` : ''}
+RULES:
+1. Convert metric measurements (mL / cl) cleanly into US bar ounces (oz) (e.g. 60 ml -> "2" "oz", 45 ml -> "1.5" "oz", 30 ml -> "1" "oz", 22.5 ml -> "0.75" "oz", 15 ml -> "0.5" "oz", 7.5 ml -> "0.25" "oz"). Keep dashes, barspoons, drops, and whole items as-is.
+2. BASE SPIRIT NAMING RULE: For main base spirits (Bourbon, Rye Whiskey, Gin, Vodka, Blanco Tequila, Reposado Tequila, Añejo Tequila, Mezcal, Aged Rum, Light Rum, Scotch, Brandy, Cognac), use the GENERIC spirit name in ingredients[].name (e.g. "Bourbon", not "Woodford Reserve") and set "spiritType" (e.g. "Bourbon") so the recipe dynamically matches bottles on the user's shelf. Keep specific liqueurs, amari, vermouths, syrups, and bitters named specifically.
+3. Pick baseSpirit from: "Bourbon", "Rye", "Gin", "Vodka", "Tequila", "Rum", "Liqueur".
+4. Pick method from: "stir", "shake", "build", "hot".
+
+Return STRICT JSON matching this exact schema:
+{
+  "recipes": [
+    {
+      "name": "Drink Name",
+      "tagline": "Short 1-sentence flavor description",
+      "baseSpirit": "Bourbon | Rye | Gin | Vodka | Tequila | Rum | Liqueur",
+      "method": "stir | shake | build | hot",
+      "ingredients": [
+        { "amount": "2", "unit": "oz", "name": "Generic base spirit OR exact modifier/mixer name", "spiritType": "Bourbon | Rye | Gin | Vodka | Tequila | Mezcal | Rum | Scotch | Brandy | empty string", "optional": false }
+      ],
+      "garnish": "Garnish description (or empty string)",
+      "instructions": "Concise step-by-step build instructions"
+    }
+  ]
+}
+If no drink recipe is present, return { "recipes": [] }.`;
+      }
+
+      async function runInstagramExtract() {
+        const cfg = getInstagramBridgeConfig();
+        if (!cfg.url) {
+          showImportError('Instagram Bridge URL is not set up yet. Add it in Settings or switch to 📸 Photo / Video.');
+          return;
+        }
+        const rawInput = $('imp-ig-url').value.trim();
+        const igUrl = extractInstagramUrlFromText(rawInput) || rawInput;
+        if (!igUrl) { showImportError('Paste an Instagram Reel or Post URL first.'); return; }
+
+        setBusy(true, 'Fetching Instagram post & watching Reel with Gemini (10–25s)…');
+        $('imp-review-wrap').classList.add('hidden');
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (cfg.secret) headers['X-Bridge-Secret'] = cfg.secret;
+
+          const res = await fetch(cfg.url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              url: igUrl,
+              model: state.household?.geminiModel || 'gemini-helium',
+              hint: ($('imp-ig-hint')?.value || '').trim()
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || `Bridge returned HTTP ${res.status}`);
+          }
+          setBusy(false);
+          renderReviewCards(Array.isArray(data.recipes) ? data.recipes : [], {
+            sourceType: 'instagram',
+            sourceUrl: data.sourceUrl || igUrl,
+            sourceCredit: data.author ? `Instagram ${data.author}` : 'Instagram',
+            mediaAnalyzed: data.mediaAnalyzed || ''
+          });
+        } catch (err) {
+          console.error(err);
+          setBusy(false);
+          showImportError(err.message || 'Could not extract from Instagram.');
+        }
+      }
+
+      async function runMediaExtract() {
+        if (!getGeminiApiKey()) {
+          showImportError('Gemini API key is not configured on the backend yet.');
+          return;
+        }
+        if (!queuedFiles.length) {
+          showImportError('Snap a photo or choose at least one image, PDF, or video file.');
+          return;
+        }
+
+        setBusy(true, 'Preparing media for Gemini…');
+        $('imp-review-wrap').classList.add('hidden');
+        const uploadedFileNames = [];
+
+        try {
+          const parts = [];
+          for (let i = 0; i < queuedFiles.length; i++) {
+            const f = queuedFiles[i];
+            const lowerName = (f.name || '').toLowerCase();
+            const isPdf = f.type === 'application/pdf' || lowerName.endsWith('.pdf');
+            const isVid = f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(lowerName);
+
+            if (isPdf) {
+              if (f.size > 45 * 1024 * 1024) throw new Error(`${f.name} is over 45 MB.`);
+              setBusy(true, `Reading PDF (${f.name})…`);
+              if (f.size > 15 * 1024 * 1024) {
+                const up = await uploadBrowserFileToGeminiFilesApi(f, (m) => setBusy(true, m));
+                uploadedFileNames.push(up.name);
+                parts.push(up.part);
+              } else {
+                const b64 = await fileToBase64Raw(f);
+                parts.push({ inline_data: { mime_type: 'application/pdf', data: b64 } });
+              }
+            } else if (isVid) {
+              if (f.size > 90 * 1024 * 1024) throw new Error(`${f.name} is over 90 MB. Try trimming the video first.`);
+              if (f.size > 15 * 1024 * 1024) {
+                const up = await uploadBrowserFileToGeminiFilesApi(f, (m) => setBusy(true, m));
+                uploadedFileNames.push(up.name);
+                parts.push(up.part);
+              } else {
+                setBusy(true, `Preparing video (${f.name})…`);
+                const b64 = await fileToBase64Raw(f);
+                parts.push({ inline_data: { mime_type: f.type || 'video/mp4', data: b64 } });
+              }
+            } else {
+              setBusy(true, `Optimizing photo ${i + 1} of ${queuedFiles.length}…`);
+              parts.push(await fileToCompressedImagePart(f));
+            }
+          }
+
+          const hint = ($('imp-media-hint')?.value || '').trim();
+          const credit = ($('imp-media-credit')?.value || '').trim();
+          parts.push({ text: buildExtractionPrompt(hint) });
+
+          setBusy(true, 'Extracting recipe(s) with Gemini…');
+          const parsed = await callGeminiJSON(
+            [{ role: 'user', parts }],
+            null,
+            (statusMsg) => setBusy(true, statusMsg),
+            65000
+          );
+
+          setBusy(false);
+          renderReviewCards(Array.isArray(parsed.recipes) ? parsed.recipes : [], {
+            sourceType: 'media',
+            sourceUrl: '',
+            sourceCredit: credit || (queuedFiles.some((f) => f.type === 'application/pdf') ? 'PDF Import' : 'Photo / Book Import')
+          });
+        } catch (err) {
+          console.error(err);
+          setBusy(false);
+          showImportError('Extraction failed: ' + (err.message || 'Unknown error'));
+        } finally {
+          const apiKey = getGeminiApiKey();
+          for (const fname of uploadedFileNames) {
+            if (fname && apiKey) {
+              fetch(`https://generativelanguage.googleapis.com/v1beta/${fname}`, {
+                method: 'DELETE',
+                headers: { 'x-goog-api-key': apiKey }
+              }).catch(() => {});
+            }
+          }
+        }
+      }
+
+      async function runTextExtract() {
+        if (!getGeminiApiKey()) {
+          showImportError('Gemini API key is not configured on the backend yet.');
+          return;
+        }
+        const txt = ($('imp-text-input')?.value || '').trim();
+        if (!txt) { showImportError('Paste recipe text or a caption first.'); return; }
+
+        setBusy(true, 'Structuring recipe with Gemini…');
+        $('imp-review-wrap').classList.add('hidden');
+        try {
+          const parsed = await callGeminiJSON(
+            [{ role: 'user', parts: [{ text: buildExtractionPrompt(`RECIPE TEXT / CAPTION:\n${txt}`) }] }],
+            null,
+            (statusMsg) => setBusy(true, statusMsg),
+            40000
+          );
+          const rawCredit = ($('imp-text-credit')?.value || '').trim();
+          const urlInText = extractInstagramUrlFromText(rawCredit || txt);
+          setBusy(false);
+          renderReviewCards(Array.isArray(parsed.recipes) ? parsed.recipes : [], {
+            sourceType: 'text',
+            sourceUrl: urlInText || (/^https?:\/\//i.test(rawCredit) ? rawCredit : ''),
+            sourceCredit: rawCredit && !/^https?:\/\//i.test(rawCredit) ? rawCredit : (urlInText ? 'Instagram Caption' : 'Text Import')
+          });
+        } catch (err) {
+          console.error(err);
+          setBusy(false);
+          showImportError('Parsing failed: ' + (err.message || 'Unknown error'));
+        }
+      }
+
+      // Wire tab switching & controls
+      document.querySelectorAll('.imp-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setImportTab(btn.dataset.impTab));
+      });
+      if ($('btn-imp-jump-media')) {
+        $('btn-imp-jump-media').addEventListener('click', () => setImportTab('media'));
+      }
+      if ($('btn-imp-copy-ios')) {
+        $('btn-imp-copy-ios').addEventListener('click', () => {
+          navigator.clipboard?.writeText(iosBaseUrl);
+          showToast('iOS Shortcut base URL copied! 🍎');
+        });
+      }
+
+      $('imp-ig-form').addEventListener('submit', (e) => { e.preventDefault(); runInstagramExtract(); });
+      $('imp-text-form').addEventListener('submit', (e) => { e.preventDefault(); runTextExtract(); });
+      $('btn-imp-run-media').addEventListener('click', runMediaExtract);
+
+      const addQueuedFiles = (fileList) => {
+        const incoming = [...(fileList || [])].filter((f) => f && f.size > 0);
+        if (!incoming.length) return;
+        queuedFiles = [...queuedFiles, ...incoming].slice(0, 8);
+        renderFileQueue();
+      };
+      $('imp-camera-input').addEventListener('change', (e) => { addQueuedFiles(e.target.files); e.target.value = ''; });
+      $('imp-files-input').addEventListener('change', (e) => { addQueuedFiles(e.target.files); e.target.value = ''; });
+      $('imp-file-queue').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-imp-rm-file]');
+        if (!rm) return;
+        queuedFiles.splice(Number(rm.dataset.impRmFile), 1);
+        renderFileQueue();
+      });
+
+      setImportTab(activeTab);
+      renderFileQueue();
+
+      // Auto-extract if opened directly via Android Share Target or iOS Shortcut
+      if (initial.autoRun) {
+        if (activeTab === 'instagram' && initial.url && bridgeCfg.url) {
+          setTimeout(() => runInstagramExtract(), 150);
+        } else if (activeTab === 'media' && queuedFiles.length) {
+          setTimeout(() => runMediaExtract(), 150);
+        }
+      }
     }
 
     // --- LOG / EDIT POUR MODAL (ASKS WHO IT'S FOR + DRINK VS WINE + UNOPENED BOTTLE CHECK) ---
@@ -5630,7 +6559,7 @@ Return STRICT JSON:
       }
     }
 
-    async function callGeminiJSON(contents, systemInstruction = null, onStatus = null) {
+    async function callGeminiJSON(contents, systemInstruction = null, onStatus = null, timeoutMs = 25000) {
       const apiKey = getGeminiApiKey();
       if (!apiKey) throw new Error('Gemini API key is not configured on the backend.');
 
@@ -5651,7 +6580,7 @@ Return STRICT JSON:
 
       const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
       const MAX_RETRIES_PER_MODEL = 2;
-      const REQUEST_TIMEOUT_MS = 25000;
+      const REQUEST_TIMEOUT_MS = Number(timeoutMs) || 25000;
       let lastError = null;
 
       for (let mIdx = 0; mIdx < models.length; mIdx++) {
@@ -6155,6 +7084,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     // Recipes filters & consistent Store-Type selector
     $('recipe-search').addEventListener('input', (e) => { state.recSearch = e.target.value; renderRecipesTab(); });
     $('btn-add-recipe').addEventListener('click', openNewRecipeModal);
+    $('btn-import-recipe').addEventListener('click', () => openImportRecipeModal());
 
     $('recipe-availability-filters').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-rec-filter]');
@@ -6544,6 +7474,50 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       showToast('Gemini model preference saved!');
     });
 
+    $('ig-bridge-settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = ($('set-ig-bridge-url').value || '').trim().replace(/\/+$/, '');
+      const secret = ($('set-ig-bridge-secret').value || '').trim();
+      await updateDoc(doc(db, 'homebar_households', state.householdId), {
+        instagramBridgeUrl: url,
+        instagramBridgeSecret: secret
+      });
+      showToast(url ? 'Instagram Bridge settings saved!' : 'Cleared household bridge override.');
+    });
+
+    $('btn-test-ig-bridge').addEventListener('click', async () => {
+      const formUrl = ($('set-ig-bridge-url').value || '').trim().replace(/\/+$/, '');
+      const cfg = formUrl ? { url: formUrl } : getInstagramBridgeConfig();
+      if (!cfg.url) {
+        showToast('Enter a Worker URL or configure homebar_config/instagram in Firestore first.');
+        return;
+      }
+      const btn = $('btn-test-ig-bridge');
+      btn.disabled = true;
+      btn.textContent = 'Testing…';
+      try {
+        const res = await fetch(cfg.url, { method: 'GET' });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          const missing = Object.entries(data.configured || {}).filter(([, ok]) => !ok).map(([k]) => k);
+          showToast(missing.length ? `Bridge reachable, missing secret(s): ${missing.join(', ')}` : '✓ Instagram Bridge is live & ready!');
+        } else {
+          showToast(`Bridge returned HTTP ${res.status}`);
+        }
+      } catch (err) {
+        showToast('Could not reach bridge: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test Connection';
+      }
+    });
+
+    $('btn-copy-ios-shortcut-url').addEventListener('click', () => {
+      const base = `${window.location.origin}${window.location.pathname}?import_url=`;
+      navigator.clipboard?.writeText(base);
+      showToast('Copied iOS Shortcut Base URL! 🍎');
+    });
+
     $('btn-generalize-recipes').addEventListener('click', async () => {
       const btn = $('btn-generalize-recipes');
       btn.disabled = true;
@@ -6852,6 +7826,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     // =========================================================================
     bindAutoExpand(document);
     captureUrlInviteParam();
+    captureIncomingShareParams();
 
     onAuthStateChanged(auth, (user) => {
       if (authFlowBusy) return;
