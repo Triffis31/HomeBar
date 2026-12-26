@@ -73,8 +73,9 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
     /* High-contrast accent overrides for Light Mode */
-    html.light .bg-amber-500.text-bar-bg,
-    html.light .bg-emerald-500.text-bar-bg { color: #1c1917; }
+    html.light .bg-amber-500.text-bar-bg { color: #1c1917; }
+    html.light .bg-emerald-500 { background-color: #059669; }
+    html.light .bg-emerald-500.text-bar-bg { color: #ffffff; }
     html.light .text-amber-400,
     html.light .text-amber-300,
     html.light .text-amber-200 { color: #b45309; }
@@ -85,7 +86,25 @@
     html.light .text-emerald-400,
     html.light .text-emerald-300,
     html.light .text-emerald-200,
-    html.light .text-emerald-300\/90 { color: #047857; }
+    html.light .text-emerald-300\/90,
+    html.light .text-emerald-300\/95 { color: #065f46; }
+    html.light .hover\:text-emerald-300:hover { color: #065f46; }
+    html.light .bg-emerald-500\/10 { background-color: rgb(16 185 129 / 0.14); }
+    html.light .bg-emerald-500\/15 { background-color: rgb(16 185 129 / 0.21); }
+    html.light .bg-emerald-500\/20 { background-color: rgb(16 185 129 / 0.28); }
+    html.light .bg-emerald-500\/25 { background-color: rgb(16 185 129 / 0.34); }
+    html.light .hover\:bg-emerald-500\/25:hover { background-color: rgb(16 185 129 / 0.32); }
+    html.light .hover\:bg-emerald-500\/30:hover { background-color: rgb(16 185 129 / 0.38); }
+    html.light .border-emerald-500\/25,
+    html.light .border-emerald-500\/30,
+    html.light .border-emerald-500\/35,
+    html.light .border-emerald-500\/40 { border-color: rgb(5 150 105 / 0.62); }
+    html.light .border-emerald-500\/60,
+    html.light .border-emerald-500\/70 { border-color: rgb(4 120 87 / 0.88); }
+    html.light .hb-in-stock-card {
+      background-color: rgb(16 185 129 / 0.08);
+      border-color: rgb(5 150 105 / 0.65);
+    }
     html.light .text-rose-400,
     html.light .text-rose-300,
     html.light .text-rose-200,
@@ -995,10 +1014,13 @@
       { id: 'Rum', label: 'Rum', shortLabel: 'Rum' }
     ];
 
-    const MIXER_SUBCATEGORIES = [
+    const LIQUEUR_SUBCATEGORIES = [
       'Liqueurs & Amari',
       'Vermouth & Aperitifs',
-      'Bitters',
+      'Bitters'
+    ];
+
+    const MIXER_SUBCATEGORIES = [
       'Syrups & Mixers'
     ];
 
@@ -1009,28 +1031,37 @@
         desc: 'Base spirits — whiskey, bourbon, gin, vodka, tequila & rum',
         accent: 'border-amber-500/30 hover:border-amber-500/70',
         countCls: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-        defaultCategory: 'Whiskey & Bourbon'
+        defaultCategory: 'Whiskey & Bourbon',
+        spanFull: true
       },
       {
         id: 'wine',
-        label: 'Wine',
+        label: 'Wines',
         desc: 'Red, white, rosé & sparkling bottles',
         accent: 'border-fuchsia-500/30 hover:border-fuchsia-500/70',
         countCls: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/35',
         defaultCategory: 'Wine'
       },
       {
+        id: 'liqueurs',
+        label: 'Liqueurs/Bitters',
+        desc: 'Amari, aperitivos, vermouth, liqueurs & bitters',
+        accent: 'border-purple-500/30 hover:border-purple-500/70',
+        countCls: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
+        defaultCategory: 'Liqueurs & Amari'
+      },
+      {
         id: 'mixers',
         label: 'Mixers',
-        desc: 'Liqueurs, amari, vermouth, bitters, syrups & sodas',
+        desc: 'Sodas, juices, syrups & fridge staples',
         accent: 'border-sky-500/30 hover:border-sky-500/70',
         countCls: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
         defaultCategory: 'Syrups & Mixers'
       },
       {
         id: 'garnish',
-        label: 'Garnish',
-        desc: 'Fresh citrus, herbs, cherries, olives & pantry',
+        label: 'Garnishes',
+        desc: 'Fresh citrus, eggs, herbs, cherries, olives & pantry',
         accent: 'border-emerald-500/30 hover:border-emerald-500/70',
         countCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
         defaultCategory: 'Garnishes & Pantry'
@@ -1287,9 +1318,9 @@
         fallbackRecipes: ['White Russian', 'Brandy Alexander']
       },
 
-      // ==================== MIXERS: BITTERS ====================
+      // ==================== LIQUEURS/BITTERS: BITTERS ====================
       {
-        id: 'bitters-aromatic', group: 'mixers', section: 'Bitters',
+        id: 'bitters-aromatic', group: 'liqueurs', section: 'Bitters',
         name: 'Aromatic Bitters', defaultItemName: 'Angostura Aromatic Bitters',
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\b(angostura(\s+aromatic)?|aromatic bitters|old fashion(ed)? bitters)\b/i,
@@ -1302,7 +1333,7 @@
         fallbackRecipes: ['Classic Old Fashioned', 'Manhattan']
       },
       {
-        id: 'bitters-orange', group: 'mixers', section: 'Bitters',
+        id: 'bitters-orange', group: 'liqueurs', section: 'Bitters',
         name: 'Orange Bitters', defaultItemName: 'Orange Bitters',
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\borange bitters\b/i,
@@ -1314,7 +1345,7 @@
         fallbackRecipes: ['Classic Gin Martini', 'Revolver']
       },
       {
-        id: 'bitters-walnut', group: 'mixers', section: 'Bitters',
+        id: 'bitters-walnut', group: 'liqueurs', section: 'Bitters',
         name: 'Black Walnut / Nutty Bitters', defaultItemName: 'Black Walnut Bitters',
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\b(black walnut|walnut bitters|pecan bitters)\b/i,
@@ -1325,7 +1356,7 @@
         fallbackRecipes: ['Holiday Maple Old Fashioned', 'Banana Bread Old Fashioned']
       },
       {
-        id: 'bitters-chocolate', group: 'mixers', section: 'Bitters',
+        id: 'bitters-chocolate', group: 'liqueurs', section: 'Bitters',
         name: 'Chocolate / Mole Bitters', defaultItemName: 'Chocolate / Mole Bitters',
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\b(mole bitters|xocolatl|chocolate bitters|aztec chocolate|cacao bitters)\b/i,
@@ -1336,7 +1367,7 @@
         fallbackRecipes: ['Mole Tequila Old Fashioned', 'Toasted Mudslide Nightcap']
       },
       {
-        id: 'bitters-peychauds', group: 'mixers', section: 'Bitters',
+        id: 'bitters-peychauds', group: 'liqueurs', section: 'Bitters',
         name: "Peychaud's / Creole Bitters", defaultItemName: "Peychaud's Bitters",
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\b(peychaud|creole bitters)\b/i,
@@ -1347,7 +1378,7 @@
         fallbackRecipes: ['Sazerac', 'Vieux Carré']
       },
       {
-        id: 'bitters-baking-spice', group: 'mixers', section: 'Bitters',
+        id: 'bitters-baking-spice', group: 'liqueurs', section: 'Bitters',
         name: 'Vanilla / Baking Spice Bitters', defaultItemName: 'Vanilla / Spice Bitters',
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\b(cherry bark vanilla|vanilla bitters|cardamom bitters|tiki bitters|elemakule|spiced bitters|cinnamon bitters)\b/i,
@@ -1359,7 +1390,7 @@
         fallbackRecipes: ['Winter Manhattan', 'Spiced Bourbon Sour']
       },
       {
-        id: 'bitters-savory', group: 'mixers', section: 'Bitters',
+        id: 'bitters-savory', group: 'liqueurs', section: 'Bitters',
         name: 'Celery / Savory Bitters', defaultItemName: 'Celery Bitters',
         category: 'Bitters', isBottle: true, storage: 'shelf',
         matchRegex: /\b(celery bitters|hellfire|firewater|habanero bitters|savory bitters)\b/i,
@@ -1370,9 +1401,9 @@
         fallbackRecipes: ['Bloody Mary', 'Savory Gin Martini']
       },
 
-      // ==================== MIXERS: GENERAL LIQUEURS & MODIFIERS ====================
+      // ==================== LIQUEURS/BITTERS: LIQUEURS & MODIFIERS ====================
       {
-        id: 'liq-amaro', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-amaro', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Amaro', defaultItemName: 'Amaro',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(amaro|nonino|averna|montenegro|cynar|fernet|braulio|ramazzotti|lucano|ciociaro|meletti)\b/i,
@@ -1387,7 +1418,7 @@
         fallbackRecipes: ['Paper Plane', 'Black Manhattan']
       },
       {
-        id: 'liq-red-bitter', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-red-bitter', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Red Bitter Aperitivo', defaultItemName: 'Aperol / Campari',
         category: 'Vermouth & Aperitifs', isBottle: true, storage: 'shelf',
         matchRegex: /\b(aperol|campari|select aperitivo|cappelletti|contratto bitter)\b/i,
@@ -1399,7 +1430,7 @@
         fallbackRecipes: ['Aperol Spritz', 'Negroni']
       },
       {
-        id: 'liq-orange', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-orange', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Orange Liqueur (Triple Sec / Curaçao)', defaultItemName: 'Orange Liqueur',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(cointreau|triple sec|cura[cç]ao|grand marnier|orange liqueur|combier|dry curacao)\b/i,
@@ -1411,7 +1442,7 @@
         fallbackRecipes: ['Classic Margarita', 'Sidecar']
       },
       {
-        id: 'liq-coffee', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-coffee', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Coffee Liqueur', defaultItemName: 'Coffee Liqueur',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(coffee liqueur|nola coffee|mr\.?\s*black|kahl[uú]a|tia maria|borghetti)\b/i,
@@ -1423,7 +1454,7 @@
         fallbackRecipes: ['Espresso Martini', 'Revolver']
       },
       {
-        id: 'liq-orchard', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-orchard', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Orchard / Tree Fruit Liqueur', defaultItemName: 'Spiced Pear Liqueur',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(spiced pear|pear liqueur|orchard pear|apricot liqueur|cr[eè]me de p[eê]che|peach schnapps|peach liqueur|giffard apricot|rothman.*pear)\b/i,
@@ -1435,7 +1466,7 @@
         fallbackRecipes: ['Spiced Pear Old Fashioned', 'Spiced Pear French 75']
       },
       {
-        id: 'liq-berry', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-berry', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Berry Liqueur', defaultItemName: 'Berry Liqueur',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(chambord|cr[eè]me de m[uû]re|blackberry liqueur|cassis|blackcurrant|raspberry liqueur|blueberry liqueur|berry liqueur)\b/i,
@@ -1448,7 +1479,7 @@
         fallbackRecipes: ['Bramble', 'French Martini']
       },
       {
-        id: 'liq-nut', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-nut', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Nut Liqueur (Amaretto / Hazelnut)', defaultItemName: 'Amaretto',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(amaretto|disaronno|lazzaroni|frangelico|nocino|hazelnut liqueur)\b/i,
@@ -1460,7 +1491,7 @@
         fallbackRecipes: ['Morgenthaler Amaretto Sour', 'Godfather']
       },
       {
-        id: 'liq-herbal', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-herbal', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Herbal & Alpine Liqueur', defaultItemName: 'Herbal Liqueur',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(chartreuse|b[eé]n[eé]dictine|strega|genepy|g[eé]n[eé]py|drambuie|suze|absinthe|herbal liqueur)\b/i,
@@ -1473,7 +1504,7 @@
         fallbackRecipes: ['Last Word', 'Vieux Carré']
       },
       {
-        id: 'liq-baking-spice', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-baking-spice', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Baking Spice / Vanilla Liqueur', defaultItemName: 'Allspice Dram',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(allspice dram|pimento dram|licor 43|falernum|velvet falernum|st\.?\s*elizabeth|galliano)\b/i,
@@ -1485,7 +1516,7 @@
         fallbackRecipes: ["Lion's Tail", 'Carajillo']
       },
       {
-        id: 'liq-citrus', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-citrus', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Citrus & Tropical Liqueur', defaultItemName: 'Limoncello',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(limoncello|italicus|chinola|passionfruit liqueur|giffard banane|banana liqueur|midori)\b/i,
@@ -1497,7 +1528,7 @@
         fallbackRecipes: ['Limoncello Spritz', 'Pornstar Martini']
       },
       {
-        id: 'liq-floral-cherry', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-floral-cherry', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Floral & Cherry Liqueur', defaultItemName: 'Elderflower / Maraschino Liqueur',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(st\.?-?\s*germain|elderflower|maraschino liqueur|luxardo maraschino|cherry heering|cr[eè]me de violette)\b/i,
@@ -1509,7 +1540,7 @@
         fallbackRecipes: ['Hugo Spritz', 'Aviation']
       },
       {
-        id: 'liq-choc-cream', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-choc-cream', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Chocolate & Cream Liqueur', defaultItemName: 'Irish Cream / Crème de Cacao',
         category: 'Liqueurs & Amari', isBottle: true, storage: 'shelf',
         matchRegex: /\b(cr[eè]me de cacao|baileys|irish cream|rumchata|cream liqueur|choco noir|chocolate liqueur|mozart)\b/i,
@@ -1521,7 +1552,7 @@
         fallbackRecipes: ['Toasted Mudslide Nightcap', 'Brandy Alexander']
       },
       {
-        id: 'liq-vermouth', group: 'mixers', section: 'Liqueurs & Modifiers',
+        id: 'liq-vermouth', group: 'liqueurs', section: 'Liqueurs & Modifiers',
         name: 'Vermouth & Wine Aperitifs', defaultItemName: 'Sweet & Dry Vermouth',
         category: 'Vermouth & Aperitifs', isBottle: true, storage: 'fridge',
         matchRegex: /\b(vermouth|dolin|carpano|antica|punt e mes|cocchi|lillet|noilly prat|sherry|port)\b/i,
@@ -1729,13 +1760,17 @@
       }
     ];
 
+    const LIQUEUR_CHECKLIST_TABS = [
+      { id: 'All', label: 'All' },
+      { id: 'Liqueurs & Modifiers', label: 'Liqueurs & Amari' },
+      { id: 'Bitters', label: 'Bitters' }
+    ];
+
     const MIXER_CHECKLIST_TABS = [
       { id: 'All', label: 'All Mixers' },
       { id: 'Bubbles & Sodas', label: 'Sodas' },
       { id: 'Juices', label: 'Juices' },
-      { id: 'Syrups & Sweeteners', label: 'Syrups & Fridge' },
-      { id: 'Bitters', label: 'Bitters' },
-      { id: 'Liqueurs & Modifiers', label: 'Liqueurs & Amari' }
+      { id: 'Syrups & Sweeteners', label: 'Syrups & Fridge' }
     ];
 
     const GARNISH_CHECKLIST_TABS = [
@@ -1780,12 +1815,13 @@
       tasteProfiles: {}, // keyed by personSlug
       unsubs: [],
       // Inventory category cards & drill-down filters
-      invActiveGroup: null,       // null (4 cards) | 'spirits' | 'wine' | 'mixers' | 'garnish' | 'expiring' | 'fridge' | 'empty'
-      invSpiritSubFilter: 'All',  // 'All' | 'Whiskey & Bourbon' | 'Gin' | 'Vodka' | 'Tequila & Agave' | 'Rum'
+      invActiveGroup: null,        // null (5 cards) | 'spirits' | 'wine' | 'liqueurs' | 'mixers' | 'garnish' | 'expiring' | 'fridge' | 'empty'
+      invSpiritSubFilter: 'All',   // 'All' | 'Whiskey & Bourbon' | 'Gin' | 'Vodka' | 'Tequila & Agave' | 'Rum'
       invStatusFilter: 'in_stock',
-      invChecklistStock: 'all',     // 'all' | 'in_stock' | 'explore'
-      invChecklistSection: 'All',   // section filter inside Mixers or Garnish checklist
-      invExpandedBrands: new Set(), // expanded staple IDs for Liqueur/Bitters brand guides
+      invChecklistStock: 'all',      // 'all' | 'in_stock' | 'explore'
+      invChecklistSection: 'All',    // section filter inside Liqueurs/Bitters, Mixers, or Garnishes checklist
+      invExpandedBrands: new Set(),  // expanded staple IDs for brand guides
+      invExpandedRecipes: new Set(), // expanded staple IDs for recipe examples
       invSearch: '',
       // Recipes filters (consistent store type, no max cap)
       recAvailabilityFilter: 'ready',
@@ -1938,11 +1974,118 @@
       });
     }
 
+    // --- ANDROID / BROWSER BACK BUTTON (HISTORY API) NAVIGATION ---
+    let navReady = false;
+    let isApplyingPopState = false;
+    let modalHistoryPushed = false;
+    let suppressPopCount = 0;
+    let lastNavKey = '';
+    const navShadowStack = [];
+
+    function isModalCurrentlyOpen() {
+      const ov = $('modal-overlay');
+      return !!ov && !ov.classList.contains('hidden');
+    }
+
+    function getNavSnapshot(modalOpen = false) {
+      return {
+        hbNav: true,
+        tab: state.activeTab || 'inventory',
+        lastMainTab: state.lastMainTab || 'inventory',
+        invActiveGroup: state.invActiveGroup || null,
+        invSpiritSubFilter: state.invSpiritSubFilter || 'All',
+        invChecklistStock: state.invChecklistStock || 'all',
+        invChecklistSection: state.invChecklistSection || 'All',
+        invStatusFilter: state.invStatusFilter || 'in_stock',
+        historySubTab: state.historySubTab || 'profile',
+        settingsSubTab: state.settingsSubTab || 'general',
+        modal: !!modalOpen
+      };
+    }
+
+    function navKeyFromSnapshot(s) {
+      return [s.tab, s.invActiveGroup || '', s.invSpiritSubFilter, s.historySubTab, s.settingsSubTab].join('|');
+    }
+
+    function initNavHistory() {
+      const snap = getNavSnapshot(false);
+      lastNavKey = navKeyFromSnapshot(snap);
+      navShadowStack.length = 0;
+      navShadowStack.push(lastNavKey);
+      modalHistoryPushed = false;
+      try {
+        window.history.replaceState(snap, '');
+      } catch {}
+      navReady = true;
+    }
+
+    function pushNavState() {
+      if (!navReady || isApplyingPopState) return;
+      const snap = getNavSnapshot(false);
+      const key = navKeyFromSnapshot(snap);
+      if (key === lastNavKey) return;
+      lastNavKey = key;
+      navShadowStack.push(key);
+      if (navShadowStack.length > 50) navShadowStack.shift();
+      try {
+        window.history.pushState(snap, '');
+      } catch {}
+    }
+
+    function navigateBackOrFallback(fallbackFn) {
+      if (navShadowStack.length > 1) {
+        try {
+          window.history.back();
+          return;
+        } catch {}
+      }
+      fallbackFn();
+    }
+
+    function applyNavSnapshot(snap) {
+      if (!snap || !snap.hbNav) return;
+      isApplyingPopState = true;
+      try {
+        state.invActiveGroup = snap.invActiveGroup || null;
+        state.invSpiritSubFilter = snap.invSpiritSubFilter || 'All';
+        state.invChecklistStock = snap.invChecklistStock || 'all';
+        state.invChecklistSection = snap.invChecklistSection || 'All';
+        state.invStatusFilter = snap.invStatusFilter || 'in_stock';
+        state.historySubTab = snap.historySubTab || 'profile';
+        state.settingsSubTab = snap.settingsSubTab || 'general';
+        if (snap.tab === 'inventory' && !snap.invActiveGroup && state.invSearch) {
+          state.invSearch = '';
+          if ($('inv-search')) $('inv-search').value = '';
+        }
+        const targetTab = (isGuestMode() && snap.tab === 'grocery') ? 'inventory' : (snap.tab || 'inventory');
+        state.lastMainTab = snap.lastMainTab || 'inventory';
+        switchTab(targetTab, { fromHistory: true });
+        renderInventoryTab();
+        if (targetTab === 'history') renderHistoryTab();
+        if (targetTab === 'settings') renderSettingsTab();
+        if (targetTab === 'ai') renderAiControls();
+        if (targetTab === 'recipes') renderRecipesTab();
+        if (targetTab === 'grocery') renderGroceryTab();
+        lastNavKey = navKeyFromSnapshot(getNavSnapshot(false));
+      } finally {
+        isApplyingPopState = false;
+      }
+    }
+
     function openModal(title, htmlContent) {
+      const wasOpen = isModalCurrentlyOpen();
       $('modal-title').textContent = title;
       $('modal-body').innerHTML = htmlContent;
       $('modal-overlay').classList.remove('hidden');
       bindAutoExpand($('modal-body'));
+      if (!wasOpen && navReady && !isApplyingPopState && !modalHistoryPushed) {
+        modalHistoryPushed = true;
+        try {
+          window.history.pushState(getNavSnapshot(true), '');
+        } catch {
+          modalHistoryPushed = false;
+        }
+      }
     }
 
     let activeWakeLock = null;
@@ -1968,10 +2111,30 @@
       }
     }
 
-    function closeModal() {
+    function closeModal(fromPopState = false) {
+      const isPop = fromPopState === true;
       releaseBartenderWakeLock();
       $('modal-overlay').classList.add('hidden');
       $('modal-body').innerHTML = '';
+      if (isPop) {
+        modalHistoryPushed = false;
+        return;
+      }
+      if (modalHistoryPushed) {
+        // Defer back() one tick so chained modals (e.g. Log Pour -> Unopened Prompt)
+        // seamlessly reuse the active modal history entry without closing prematurely.
+        setTimeout(() => {
+          if (!isModalCurrentlyOpen() && modalHistoryPushed) {
+            modalHistoryPushed = false;
+            suppressPopCount++;
+            try {
+              window.history.back();
+            } catch {
+              suppressPopCount = Math.max(0, suppressPopCount - 1);
+            }
+          }
+        }, 0);
+      }
     }
 
     function showScreen(screenId) {
@@ -2043,6 +2206,7 @@
       const cat = String(item.category || '').trim();
       if (cat === 'Wine' || isWineItem(item)) return 'wine';
       if (cat === 'Garnishes & Pantry') return 'garnish';
+      if (LIQUEUR_SUBCATEGORIES.includes(cat)) return 'liqueurs';
       if (MIXER_SUBCATEGORIES.includes(cat)) return 'mixers';
       if (SPIRIT_SUBFILTERS.some(s => s.id === cat)) return 'spirits';
       return 'mixers';
@@ -2077,7 +2241,8 @@
       openLogPourModal({
         drinkType: wine ? 'wine' : 'drink',
         drinkName: item.name || '',
-        bottlesUsed: wine ? (item.brand || '') : (item.name || '')
+        bottlesUsed: wine ? (item.brand || '') : (item.name || ''),
+        sourceInventoryId: item.id || ''
       });
     }
 
@@ -3739,6 +3904,7 @@
 
       showScreen('app-shell');
       applyRolePermissions();
+      initNavHistory();
 
       // If guest landed on grocery tab, bounce to inventory
       if (isGuestMode() && state.activeTab === 'grocery') switchTab('inventory');
@@ -3763,9 +3929,9 @@
 
       state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'recipes'), (s) => {
         state.recipes = s.docs.map(d => ({ id: d.id, ...d.data() }));
-        state.recipes.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || (a.name || '').localeCompare(b.name || ''));
+        state.recipes.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
         renderRecipesTab();
-        if (state.invActiveGroup === 'mixers' || state.invActiveGroup === 'garnish') renderInventoryTab();
+        if (['liqueurs', 'mixers', 'garnish'].includes(state.invActiveGroup)) renderInventoryTab();
       }));
 
       state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'drinkLogs'), (s) => {
@@ -3779,7 +3945,7 @@
         state.restock = s.docs.map(d => ({ id: d.id, ...d.data() }));
         state.restock.sort((a, b) => Number(!!a.checked) - Number(!!b.checked) || (a.name || '').localeCompare(b.name || ''));
         renderGroceryTab();
-        if (state.invActiveGroup === 'mixers' || state.invActiveGroup === 'garnish') renderInventoryTab();
+        if (['liqueurs', 'mixers', 'garnish'].includes(state.invActiveGroup)) renderInventoryTab();
       }));
 
       state.unsubs.push(onSnapshot(collection(db, 'homebar_households', hid, 'tasteProfiles'), (s) => {
@@ -3845,7 +4011,7 @@
       $('header-stats').textContent = `${inStock} in stock` + (expiring ? ` • ${expiring} expiring soon` : '');
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, opts = {}) {
       if (tabName !== 'settings') state.lastMainTab = tabName;
       state.activeTab = tabName;
       ['inventory', 'recipes', 'ai', 'grocery', 'history', 'settings'].forEach(t => {
@@ -3877,6 +4043,7 @@
           : 'px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 transition flex items-center gap-1.5';
       }
 
+      if (!opts.fromHistory) pushNavState();
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
@@ -4087,10 +4254,10 @@
 
       return `
         <article class="bg-bar-card border border-bar-border rounded-2xl overflow-hidden flex flex-col hover:border-amber-500/35 transition">
-          <div class="p-3.5 space-y-2">
+          <div class="p-3 space-y-1.5">
             <div class="min-w-0">
               <h3 class="text-sm font-bold text-bar-cream leading-snug">${esc(item.name)}</h3>
-              <p class="text-[11px] text-bar-muted mt-0.5">${esc(item.category)}</p>
+              <p class="text-[11px] text-bar-muted">${esc(item.category)}</p>
             </div>
             <div class="flex flex-wrap gap-1">
               ${statusBadge}
@@ -4099,7 +4266,7 @@
             </div>
             ${item.notes ? `<p class="text-[11px] text-bar-muted/90 line-clamp-2">${esc(item.notes)}</p>` : ''}
           </div>
-          <div class="px-3.5 py-2 bg-bar-bg/50 border-t border-bar-border flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] text-bar-muted mt-auto">
+          <div class="px-3 py-1.5 bg-bar-bg/50 border-t border-bar-border flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-bar-muted mt-auto">
             <span class="truncate">
               ${lifespan !== null ? `Lasted ${lifespan}d` :
                 item.openedDate ? `Opened ${formatShortDate(item.openedDate)}` :
@@ -4107,11 +4274,11 @@
                 item.needsFridgeAfterOpen ? 'Fridge once opened' : 'Shelf-stable'}
             </span>
             ${isGuestMode() ? '' : `
-            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-              ${item.status !== 'empty' ? `<button data-action="log-pour" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 font-semibold">Pour</button>` : ''}
-              ${item.status === 'unopened' ? `<button data-action="crack" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-semibold">Crack</button>` : ''}
-              ${item.status !== 'empty' ? `<button data-action="empty" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-bar-muted hover:text-rose-300 font-semibold">Empty</button>` : `<button data-action="restock-item" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-semibold">+ Grocery</button>`}
-              <button data-action="edit-inv" data-id="${esc(item.id)}" class="px-2 py-1 rounded-lg bg-bar-elevated hover:bg-bar-border text-bar-cream font-semibold">Edit</button>
+            <div class="flex items-center gap-1 shrink-0 ml-auto">
+              ${item.status !== 'empty' ? `<button data-action="log-pour" data-id="${esc(item.id)}" class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 font-semibold">Pour</button>` : ''}
+              ${item.status === 'unopened' ? `<button data-action="crack" data-id="${esc(item.id)}" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-semibold">Crack</button>` : ''}
+              ${item.status !== 'empty' ? `<button data-action="empty" data-id="${esc(item.id)}" class="px-2 py-0.5 rounded-lg bg-bar-elevated hover:bg-rose-500/20 text-bar-muted hover:text-rose-300 font-semibold">Empty</button>` : `<button data-action="restock-item" data-id="${esc(item.id)}" class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 font-semibold">+ Grocery</button>`}
+              <button data-action="edit-inv" data-id="${esc(item.id)}" class="px-2 py-0.5 rounded-lg bg-bar-elevated hover:bg-bar-border text-bar-cream font-semibold">Edit</button>
             </div>`}
           </div>
         </article>`;
@@ -4120,7 +4287,11 @@
     function renderMasterChecklistView(group, q) {
       const guest = isGuestMode();
       const catalog = BAR_STAPLE_CATALOG.filter(s => s.group === group);
-      const sectionTabs = group === 'mixers' ? MIXER_CHECKLIST_TABS : GARNISH_CHECKLIST_TABS;
+      const sectionTabs = group === 'liqueurs'
+        ? LIQUEUR_CHECKLIST_TABS
+        : group === 'mixers'
+          ? MIXER_CHECKLIST_TABS
+          : GARNISH_CHECKLIST_TABS;
       const inStockAll = state.inventory.filter(i => i.status !== 'empty');
       const existingGrocery = new Set(state.restock.map(r => (r.name || '').toLowerCase()));
       const recipeEvals = state.recipes.map(r => ({ recipe: r, avail: evaluateRecipeAvailability(r) }));
@@ -4184,52 +4355,48 @@
 
         const secInStock = rows.filter(r => r.inStock).length;
         const rowsHtml = rows.map(({ staple, matches, inStock, examples, unlocksCount }) => {
-          const isExpanded = state.invExpandedBrands.has(staple.id);
+          const brandsOpen = state.invExpandedBrands.has(staple.id);
+          const recipesOpen = state.invExpandedRecipes.has(staple.id);
           const hasBrands = Array.isArray(staple.brands) && staple.brands.length > 0;
+          const hasRecipes = examples.length > 0;
           const onGrocery = existingGrocery.has((staple.defaultItemName || staple.name).toLowerCase()) || existingGrocery.has(staple.name.toLowerCase());
 
           return `
-            <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${inStock ? 'bg-bar-card border-emerald-500/35' : 'bg-bar-card/65 border-bar-border'}">
-              <!-- Top Row: Name + Yes/No Toggle -->
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0 space-y-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <h4 class="text-sm font-bold ${inStock ? 'text-bar-cream' : 'text-bar-cream/85'} leading-snug">${esc(staple.name)}</h4>
-                    ${unlocksCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">✨ Unlocks +${unlocksCount} Ready</span>` : ''}
-                  </div>
-                  ${!inStock && !guest ? `
-                    <div class="flex items-center gap-2 pt-0.5">
-                      ${onGrocery
-                        ? '<span class="text-[11px] text-emerald-300 font-semibold">✓ On Grocery List</span>'
-                        : `<button type="button" data-staple-grocery="${esc(staple.id)}" class="px-2 py-0.5 rounded-md bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-[11px] font-semibold text-amber-300 transition">+ Grocery</button>`
-                      }
-                    </div>` : ''}
+            <div class="rounded-xl border px-3 py-2 space-y-1.5 transition ${inStock ? 'hb-in-stock-card bg-bar-card border-emerald-500/40' : 'bg-bar-card/65 border-bar-border'}">
+              <!-- Compact Top Row: Name + Unlocks + Grocery/Toggle -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+                  <h4 class="text-[13px] font-bold ${inStock ? 'text-bar-cream' : 'text-bar-cream/85'} leading-tight">${esc(staple.name)}</h4>
+                  ${unlocksCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">✨ +${unlocksCount} Ready</span>` : ''}
                 </div>
 
-                <!-- Yes / No Switch -->
-                ${guest ? `
-                  <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold border ${inStock ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-bar-bg text-bar-muted border-bar-border'}">
-                    ${inStock ? '✓ In Stock' : 'Out'}
-                  </span>
-                ` : `
-                  <button type="button" role="switch" aria-checked="${inStock ? 'true' : 'false'}" data-toggle-staple="${esc(staple.id)}"
-                    class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 flex items-center gap-1.5 ${
-                      inStock
-                        ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/30'
-                        : 'bg-bar-bg border-bar-border text-bar-muted hover:text-bar-cream hover:border-amber-500/50'
-                    }">
-                    <span>${inStock ? '✓ Yes' : 'No'}</span>
-                  </button>`}
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${!inStock && !guest ? (onGrocery
+                    ? '<span class="text-[10px] text-emerald-300 font-semibold">✓ List</span>'
+                    : `<button type="button" data-staple-grocery="${esc(staple.id)}" class="px-1.5 py-1 rounded-lg bg-bar-elevated border border-bar-border hover:border-amber-500/50 text-[10px] font-semibold text-amber-300 transition">+ List</button>`
+                  ) : ''}
+                  ${guest ? `
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${inStock ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-bar-bg text-bar-muted border-bar-border'}">
+                      ${inStock ? '✓ Yes' : 'No'}
+                    </span>
+                  ` : `
+                    <button type="button" role="switch" aria-checked="${inStock ? 'true' : 'false'}" data-toggle-staple="${esc(staple.id)}"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+                        inStock
+                          ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/30'
+                          : 'bg-bar-bg border-bar-border text-bar-muted hover:text-bar-cream hover:border-amber-500/50'
+                      }">${inStock ? '✓ Yes' : 'No'}</button>`}
+                </div>
               </div>
 
-              <!-- Matched In-Stock Bottles / Items (shows expiry for bottles & quick Edit/Pour/Crack) -->
+              <!-- Matched In-Stock Bottles / Items -->
               ${matches.length ? `
-                <div class="space-y-1.5">
+                <div class="space-y-1">
                   ${matches.map(m => {
                     const exp = getExpiryInfo(m);
                     return `
-                      <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-bar-bg/80 border border-bar-border text-[11px]">
-                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-bar-bg/80 border border-bar-border text-[11px]">
+                        <div class="flex flex-wrap items-center gap-1 min-w-0">
                           <span class="font-semibold text-bar-cream truncate">${esc(m.name)}</span>
                           ${m.status === 'unopened' ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-bar-elevated text-bar-muted">Unopened</span>' : ''}
                           ${m.storage === 'fridge' && staple.isBottle ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-sky-500/15 text-sky-300">Fridge</span>' : ''}
@@ -4245,62 +4412,69 @@
                   }).join('')}
                 </div>` : ''}
 
-              <!-- 2 Recipe Examples -->
-              ${examples.length ? `
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span class="text-bar-muted font-medium">Make:</span>
+              <!-- Same-Line Collapsible Toggles: Recipes & Brands -->
+              ${(hasRecipes || hasBrands) ? `
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px]">
+                  ${hasRecipes ? `
+                    <button type="button" data-toggle-recipes="${esc(staple.id)}" class="font-semibold ${recipesOpen ? 'text-amber-300' : 'text-bar-muted hover:text-amber-300'} transition flex items-center gap-1">
+                      <span>${recipesOpen ? '▾' : '▸'} Recipes (${examples.length})</span>
+                    </button>` : ''}
+                  ${(hasRecipes && hasBrands) ? '<span class="text-bar-border select-none">•</span>' : ''}
+                  ${hasBrands ? `
+                    <button type="button" data-toggle-brands="${esc(staple.id)}" class="font-semibold ${brandsOpen ? 'text-amber-300' : 'text-bar-muted hover:text-amber-300'} transition flex items-center gap-1">
+                      <span>${brandsOpen ? '▾' : '▸'} Brands (${staple.brands.length})</span>
+                    </button>` : ''}
+                </div>` : ''}
+
+              <!-- Expanded Recipe Pills -->
+              ${(hasRecipes && recipesOpen) ? `
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-bar-border/60 text-[11px]">
                   ${examples.map(ex => ex.isSaved
                     ? `<button type="button" data-open-recipe="${esc(ex.id)}" class="px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 font-semibold transition">${ex.ready ? '✓ ' : ''}${esc(ex.name)}</button>`
                     : `<button type="button" data-try-in-ai="${esc(ex.name)}" class="px-2 py-0.5 rounded-lg bg-bar-bg border border-bar-border text-bar-muted hover:text-amber-300 hover:border-amber-500/40 font-medium transition">✨ ${esc(ex.name)}</button>`
                   ).join('')}
                 </div>` : ''}
 
-              <!-- Expandable Multi-Brand Flavor Guide (Liqueurs & Bitters) -->
-              ${hasBrands ? `
-                <div class="pt-1 border-t border-bar-border/60">
-                  <button type="button" data-toggle-brands="${esc(staple.id)}" class="text-[11px] font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1">
-                    <span>${isExpanded ? '▾ Hide' : '▸'} Brand examples &amp; flavor differences (${staple.brands.length})</span>
-                  </button>
-                  ${isExpanded ? `
-                    <div class="mt-2 space-y-1.5">
-                      ${staple.brands.map(br => {
-                        const brOwned = inStockAll.some(i => {
-                          const iLow = (i.name || '').toLowerCase();
-                          const bLow = br.name.toLowerCase();
-                          const firstWord = bLow.split(/[\s/]/)[0];
-                          return iLow.includes(bLow) || bLow.includes(iLow) || (firstWord.length >= 5 && iLow.includes(firstWord));
-                        });
-                        const brOnList = existingGrocery.has(br.name.toLowerCase());
-                        return `
-                          <div class="p-2.5 rounded-xl bg-bar-bg border border-bar-border flex items-start justify-between gap-2 text-[11px]">
-                            <div class="min-w-0 space-y-0.5">
-                              <p class="font-bold text-bar-cream flex items-center gap-1.5 flex-wrap">
-                                <span>${esc(br.name)}</span>
-                                ${brOwned ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ In Bar</span>' : ''}
-                              </p>
-                              <p class="text-bar-muted leading-snug">${esc(br.note)}</p>
-                            </div>
-                            ${guest ? '' : `
-                              <div class="flex flex-col gap-1 shrink-0">
-                                ${!brOwned ? `<button type="button" data-add-brand-bar="${esc(staple.id)}" data-brand-name="${esc(br.name)}" data-brand-note="${esc(br.note)}" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-[10px]">+ In Bar</button>` : ''}
-                                ${!brOwned ? (brOnList
-                                  ? '<span class="text-center text-[10px] text-emerald-300 font-semibold">✓ List</span>'
-                                  : `<button type="button" data-add-brand-grocery="${esc(br.name)}" data-brand-cat="${esc(staple.category)}" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-[10px]">+ Grocery</button>`) : ''}
-                              </div>`}
-                          </div>`;
-                      }).join('')}
-                    </div>` : ''}
+              <!-- Expanded Brand Examples -->
+              ${(hasBrands && brandsOpen) ? `
+                <div class="space-y-1.5 pt-1 border-t border-bar-border/60">
+                  ${staple.brands.map(br => {
+                    const brOwned = inStockAll.some(i => {
+                      const iLow = (i.name || '').toLowerCase();
+                      const bLow = br.name.toLowerCase();
+                      const firstWord = bLow.split(/[\s/]/)[0];
+                      return iLow.includes(bLow) || bLow.includes(iLow) || (firstWord.length >= 5 && iLow.includes(firstWord));
+                    });
+                    const brOnList = existingGrocery.has(br.name.toLowerCase());
+                    return `
+                      <div class="p-2 rounded-lg bg-bar-bg border border-bar-border flex items-start justify-between gap-2 text-[11px]">
+                        <div class="min-w-0 space-y-0.5">
+                          <p class="font-bold text-bar-cream flex items-center gap-1.5 flex-wrap">
+                            <span>${esc(br.name)}</span>
+                            ${brOwned ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ In Bar</span>' : ''}
+                          </p>
+                          <p class="text-bar-muted leading-snug">${esc(br.note)}</p>
+                        </div>
+                        ${guest ? '' : `
+                          <div class="flex flex-col gap-1 shrink-0">
+                            ${!brOwned ? `<button type="button" data-add-brand-bar="${esc(staple.id)}" data-brand-name="${esc(br.name)}" data-brand-note="${esc(br.note)}" class="px-2 py-0.5 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-[10px]">+ In Bar</button>` : ''}
+                            ${!brOwned ? (brOnList
+                              ? '<span class="text-center text-[10px] text-emerald-300 font-semibold">✓ List</span>'
+                              : `<button type="button" data-add-brand-grocery="${esc(br.name)}" data-brand-cat="${esc(staple.category)}" class="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-[10px]">+ Grocery</button>`) : ''}
+                          </div>`}
+                      </div>`;
+                  }).join('')}
                 </div>` : ''}
             </div>`;
         }).join('');
 
         return `
-          <div class="space-y-2.5">
+          <div class="space-y-2">
             <div class="flex items-center justify-between gap-2 px-0.5">
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${esc(secName)}</h3>
               <span class="text-[11px] text-bar-muted">${secInStock} / ${rows.length} in stock</span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${rowsHtml}</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${rowsHtml}</div>
           </div>`;
       }).filter(Boolean).join('');
 
@@ -4317,11 +4491,11 @@
       });
 
       const customSectionHtml = customUnmatched.length ? `
-        <div class="space-y-2.5 pt-2 border-t border-bar-border">
+        <div class="space-y-2 pt-2 border-t border-bar-border">
           <div class="flex items-center justify-between gap-2 px-0.5">
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-bar-muted">Other Items in Your Bar (${customUnmatched.length})</h3>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             ${customUnmatched.map(renderInventoryItemCard).join('')}
           </div>
         </div>` : '';
@@ -4333,7 +4507,7 @@
       }
     }
 
-    // --- TAB 1: INVENTORY (CATEGORY CARDS + DRILL-DOWN VIEW + MASTER CHECKLISTS) ---
+    // --- TAB 1: INVENTORY (5 CATEGORY CARDS + DRILL-DOWN VIEW + MASTER CHECKLISTS) ---
     function renderInventoryTab() {
       const q = state.invSearch.trim().toLowerCase();
       const inDetailMode = Boolean(state.invActiveGroup) || Boolean(q);
@@ -4341,7 +4515,7 @@
       $('inv-cards-view').classList.toggle('hidden', inDetailMode);
       $('inv-detail-view').classList.toggle('hidden', !inDetailMode);
 
-      // 1. CATEGORY CARDS HOME VIEW
+      // 1. 5 MAIN CATEGORY CARDS HOME VIEW
       if (!inDetailMode) {
         const inStock = state.inventory.filter(i => i.status !== 'empty');
         const emptyCount = state.inventory.filter(i => i.status === 'empty').length;
@@ -4371,9 +4545,9 @@
                   </button>`;
                 }).join('')}
               </div>`;
-          } else if (grp.id === 'mixers' || grp.id === 'garnish') {
+          } else if (['liqueurs', 'mixers', 'garnish'].includes(grp.id)) {
             const totalStaples = BAR_STAPLE_CATALOG.filter(s => s.group === grp.id).length;
-            const metaBits = [`Yes/No checklist (${totalStaples} staples)`];
+            const metaBits = [`Yes/No checklist (${totalStaples})`];
             if (groupExpiring > 0) metaBits.push(`<span class="text-amber-300 font-semibold">${groupExpiring} expiring soon</span>`);
             subHtml = `<p class="text-[11px] text-bar-muted pt-1.5 border-t border-bar-border/70">${metaBits.join(' • ')}</p>`;
           } else {
@@ -4387,19 +4561,19 @@
 
           return `
             <div role="button" tabindex="0" data-open-group="${esc(grp.id)}"
-              class="cursor-pointer bg-bar-card border ${grp.accent} rounded-2xl p-5 flex flex-col justify-between gap-3 transition hover:bg-bar-elevated/40 active:scale-[0.99]">
-              <div class="space-y-1.5">
+              class="cursor-pointer bg-bar-card border ${grp.accent} ${grp.spanFull ? 'sm:col-span-2' : ''} rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition hover:bg-bar-elevated/40 active:scale-[0.99]">
+              <div class="space-y-1">
                 <div class="flex items-start justify-between gap-2">
-                  <h2 class="text-lg font-bold text-bar-cream tracking-tight">${esc(grp.label)}</h2>
+                  <h2 class="text-base font-bold text-bar-cream tracking-tight">${esc(grp.label)}</h2>
                   <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${grp.countCls} shrink-0">${groupInStock.length}</span>
                 </div>
-                <p class="text-xs text-bar-muted leading-relaxed">${esc(grp.desc)}</p>
+                <p class="text-xs text-bar-muted leading-snug">${esc(grp.desc)}</p>
               </div>
               ${subHtml}
             </div>`;
         }).join('');
 
-        // Subtle cross-bar quick links below the 4 main cards
+        // Subtle cross-bar quick links below the 5 main cards
         const quickLinks = [];
         if (expiringCount > 0) {
           quickLinks.push(`<button type="button" data-open-group="expiring" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 transition">Expiring Soon (${expiringCount})</button>`);
@@ -4411,7 +4585,7 @@
       }
 
       // 2. DRILL-DOWN CATEGORY / CHECKLIST / SEARCH VIEW
-      const isChecklistView = state.invActiveGroup === 'mixers' || state.invActiveGroup === 'garnish';
+      const isChecklistView = ['liqueurs', 'mixers', 'garnish'].includes(state.invActiveGroup);
       const isGlobalQuickView = ['expiring', 'fridge', 'empty'].includes(state.invActiveGroup);
       const isGlobalSearch = !state.invActiveGroup && Boolean(q);
       const activeGroupMeta = BAR_GROUPS.find(g => g.id === state.invActiveGroup);
@@ -4431,11 +4605,15 @@
       } else if (activeGroupMeta) {
         $('inv-detail-title').textContent = activeGroupMeta.label;
         $('inv-detail-subtitle').textContent = isChecklistView
-          ? (state.invActiveGroup === 'mixers' ? 'Toggle staples Yes/No, explore bitters & liqueurs, and tap recipes to make' : 'Toggle fresh citrus, eggs, herbs & pantry staples Yes/No')
+          ? (state.invActiveGroup === 'liqueurs'
+              ? 'Toggle liqueurs, amari, vermouth & bitters Yes/No'
+              : state.invActiveGroup === 'mixers'
+                ? 'Toggle sodas, juices, syrups & fridge staples Yes/No'
+                : 'Toggle fresh citrus, eggs, herbs & pantry staples Yes/No')
           : activeGroupMeta.desc;
       }
 
-      // Master Checklist mode for Mixers & Garnish
+      // Master Checklist mode for Liqueurs/Bitters, Mixers & Garnishes
       $('inv-checklist-controls').classList.toggle('hidden', !isChecklistView);
       $('inv-checklist-container').classList.toggle('hidden', !isChecklistView);
       $('inv-grid').classList.toggle('hidden', isChecklistView);
@@ -5282,19 +5460,137 @@
       });
     }
 
-    // Prompt when logging a pour that uses an "unopened" bottle in inventory
-    function findUnopenedBottlesInText(bottlesText) {
-      const text = String(bottlesText || '').toLowerCase();
-      if (!text.trim()) return [];
-      const tokens = text.split(/[,&+/]/).map(s => s.trim()).filter(s => s.length >= 3);
-      const unopened = state.inventory.filter(i => i.status === 'unopened');
+    // --- STRICT UNOPENED BOTTLE MATCHER (ONLY ITEMS ACTUALLY RELATED TO THE POUR) ---
+    const UNOPENED_GENERIC_WORDS = new Set([
+      'bourbon', 'rye', 'scotch', 'whiskey', 'whisky', 'gin', 'vodka', 'tequila', 'mezcal', 'rum',
+      'brandy', 'cognac', 'wine', 'red', 'white', 'rose', 'sparkling', 'dry', 'sweet', 'dark', 'light',
+      'aged', 'gold', 'amber', 'blanco', 'silver', 'reposado', 'anejo', 'spiced', 'fresh', 'single',
+      'pressed', 'juice', 'syrup', 'simple', 'cane', 'rich', 'bitters', 'aromatic', 'liqueur', 'vermouth',
+      'amaro', 'aperitif', 'aperitivo', 'club', 'soda', 'tonic', 'water', 'ginger', 'beer', 'ale', 'cola',
+      'cream', 'irish', 'milk', 'orange', 'lemon', 'lime', 'grapefruit', 'cranberry', 'pineapple', 'apple',
+      'pear', 'peach', 'berry', 'cherry', 'cherries', 'cocktail', 'olive', 'olives', 'brine', 'mint',
+      'rosemary', 'basil', 'sugar', 'brown', 'honey', 'maple', 'agave', 'salt', 'coffee', 'espresso',
+      'cold', 'brew', 'ice', 'egg', 'eggs', 'hot', 'tea', 'high', 'proof', 'bottled', 'bond', 'bib',
+      'small', 'batch', 'reserve', 'classic', 'original', 'style', 'bottle', 'twist', 'peel', 'wheel',
+      'wedge', 'slice', 'stick', 'cinnamon', 'nutmeg', 'clove', 'cloves', 'anise', 'vanilla', 'chocolate',
+      'mole', 'walnut', 'black', 'green', 'yellow', 'blue', 'cheese', 'stuffed', 'greek', 'optional', 'or', 'and', 'of', 'the'
+    ]);
 
-      return unopened.filter(item => {
-        const iName = (item.name || '').toLowerCase();
-        if (!iName) return false;
-        if (text.includes(iName)) return true;
-        return tokens.some(tok => iName.includes(tok) || (tok.length >= 5 && iName.split(/\s+/).some(w => w.length >= 4 && tok.includes(w))));
-      });
+    function normalizeBottlePhrase(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/\(.*?\)/g, ' ')
+        .replace(/['’]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function escapeRegExp(s) {
+      return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function containsWordPhrase(haystack, needle) {
+      if (!haystack || !needle) return false;
+      return new RegExp(`(?:^|\\s)${escapeRegExp(needle)}(?:\\s|$)`).test(haystack);
+    }
+
+    function hasDistinctiveToken(normStr) {
+      return normStr.split(' ').some(w => w.length >= 4 && !UNOPENED_GENERIC_WORDS.has(w));
+    }
+
+    function bottlesMatchStrictly(itemName, candidateName) {
+      const iNorm = normalizeBottlePhrase(itemName);
+      const cNorm = normalizeBottlePhrase(candidateName);
+      if (!iNorm || !cNorm) return false;
+      if (iNorm === cNorm) return true;
+
+      // Exact full-phrase match only if the shorter phrase is multi-word OR a distinctive brand/spirit name
+      const iWords = iNorm.split(' ');
+      const cWords = cNorm.split(' ');
+
+      if (containsWordPhrase(iNorm, cNorm)) {
+        if (cWords.length >= 2 && (hasDistinctiveToken(cNorm) || cNorm === 'sweet vermouth' || cNorm === 'dry vermouth' || cNorm === 'orange bitters' || cNorm === 'allspice dram' || cNorm === 'spiced pear')) {
+          return true;
+        }
+        if (cWords.length === 1 && hasDistinctiveToken(cNorm)) {
+          return true;
+        }
+      }
+      if (containsWordPhrase(cNorm, iNorm)) {
+        if (iWords.length >= 2 && (hasDistinctiveToken(iNorm) || iNorm === 'sweet vermouth' || iNorm === 'dry vermouth' || iNorm === 'orange bitters' || iNorm === 'allspice dram')) {
+          return true;
+        }
+        if (iWords.length === 1 && hasDistinctiveToken(iNorm)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function findUnopenedBottlesForPour({ bottlesUsed = '', drinkName = '', drinkType = 'drink', recipeId = '', sourceInventoryId = '' } = {}) {
+      // 1. Logged directly from a specific bottle card -> ONLY ever prompt for that exact bottle
+      if (sourceInventoryId) {
+        const direct = state.inventory.find(i => i.id === sourceInventoryId && i.status === 'unopened');
+        return direct ? [direct] : [];
+      }
+
+      const unopened = state.inventory.filter(i => i.status === 'unopened');
+      if (!unopened.length) return [];
+
+      const alreadyOpened = state.inventory.filter(i => i.status === 'opened' || i.status === 'low');
+
+      // 2. Single wine pour -> match strictly against the wine bottle name only
+      if (drinkType === 'wine') {
+        const wineNorm = normalizeBottlePhrase(drinkName);
+        if (!wineNorm) return [];
+        const matched = unopened.filter(item =>
+          isWineItem(item) && bottlesMatchStrictly(item.name, wineNorm)
+        );
+        return matched;
+      }
+
+      // 3. Cocktail / Spirit pour -> build candidate list strictly from bottlesUsed (or recipe ingredients if bottlesUsed blank)
+      let candidates = String(bottlesUsed || '')
+        .split(/[,;\n]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      if (!candidates.length && recipeId) {
+        const rec = state.recipes.find(r => r.id === recipeId);
+        if (rec && Array.isArray(rec.ingredients)) {
+          candidates = rec.ingredients.map(i => i.name || '').filter(Boolean);
+        }
+      }
+
+      if (!candidates.length) return [];
+
+      const matchedMap = new Map();
+      for (const rawCand of candidates) {
+        const cNorm = normalizeBottlePhrase(rawCand);
+        if (!cNorm) continue;
+
+        // Skip bare generic base spirit names like "Bourbon", "Gin", "Vodka", "Tequila", "Rum", "Rye Whiskey"
+        if (isAlreadyGenericBaseSpiritName(rawCand)) continue;
+
+        // Skip fresh produce / kitchen staples — never prompt to "crack open" a lemon or egg!
+        const estCand = estimateBottleShelfLifeLocal(rawCand, '');
+        if (estCand.isFreshProduce) continue;
+
+        // If an ALREADY OPENED bottle satisfies this exact candidate, do NOT prompt to open a sealed bottle!
+        const coveredByOpened = alreadyOpened.some(op => bottlesMatchStrictly(op.name, rawCand));
+        if (coveredByOpened) continue;
+
+        for (const item of unopened) {
+          const itemEst = estimateBottleShelfLifeLocal(item.name, item.category);
+          if (itemEst.isFreshProduce) continue;
+          if (item.category === 'Garnishes & Pantry' && !itemEst.matched) continue;
+          if (bottlesMatchStrictly(item.name, rawCand)) {
+            matchedMap.set(item.id, item);
+          }
+        }
+      }
+
+      return [...matchedMap.values()];
     }
 
     function openUnopenedBottlesPrompt(items, pourDate) {
@@ -5332,7 +5628,7 @@
         </div>
       `);
 
-      $('btn-unopened-skip').addEventListener('click', closeModal);
+      $('btn-unopened-skip').addEventListener('click', () => closeModal());
       $('btn-unopened-confirm').addEventListener('click', async () => {
         const batch = writeBatch(db);
         let count = 0;
@@ -5359,7 +5655,24 @@
       });
     }
 
-    // --- ADD / EDIT ITEM MODAL WITH HYBRID AUTO-EXPIRY ---
+    function inferCategoryFromName(name = '', fallbackCat = 'Whiskey & Bourbon') {
+      const n = String(name || '').toLowerCase();
+      if (!n.trim()) return fallbackCat;
+      if (/\b(bitters|angostura|peychaud|bittercube|bittermens|fee brothers|scrappy'?s|regan'?s)\b/.test(n)) return 'Bitters';
+      if (/\b(vermouth|dolin|carpano|antica|punt e mes|cocchi|lillet|noilly prat|aperol|campari|select aperitivo|sherry|port)\b/.test(n)) return 'Vermouth & Aperitifs';
+      if (/\b(liqueur|amaro|nonino|averna|montenegro|cynar|fernet|cointreau|triple sec|cura[cç]ao|grand marnier|licor 43|allspice dram|pimento dram|limoncello|italicus|amaretto|disaronno|frangelico|nocino|chartreuse|b[eé]n[eé]dictine|st\.?-?\s*germain|elderflower|maraschino|chambord|cassis|kahl[uú]a|mr\.?\s*black|baileys|irish cream|rumchata|cr[eè]me de|falernum|midori)\b/.test(n)) return 'Liqueurs & Amari';
+      if (/\b(wine|prosecco|champagne|cava|pinot|cabernet|merlot|chardonnay|sauvignon blanc|riesling|malbec|syrah|shiraz|zinfandel|ros[eé]|chianti|rioja|sancerre|albari[nñ]o|bordeaux|burgundy|moscato|chablis)\b/.test(n) && !/\b(syrup|vodka|gin|rum|whiskey|bourbon)\b/.test(n)) return 'Wine';
+      if (/\b(club soda|soda water|sparkling water|seltzer|tonic|ginger beer|ginger ale|grapefruit soda|cola|coke|pepsi|syrup|grenadine|orgeat|agave|honey|maple|lemon juice|lime juice|orange juice|grapefruit juice|cranberry juice|pineapple juice|apple cider|pomegranate juice|tomato juice|bloody mary|cream of coconut|cold brew|espresso|heavy cream|half[- ]and[- ]half)\b/.test(n)) return 'Syrups & Mixers';
+      if (/\b(fresh\s+|lemons?|limes?|oranges?|grapefruits?|eggs?|egg whites?|butter|mint|rosemary|basil|cucumber|jalape[nñ]o|apples?|pears?|berries|cranberr|cherr|olives?|onions?|salt|taj[ií]n|sugar|cinnamon stick|nutmeg|cloves?|star anise|coffee beans?|hot sauce|worcestershire)\b/.test(n) && !/\b(bourbon|whiskey|gin|vodka|tequila|rum|liqueur|bitters|juice|soda)\b/.test(n)) return 'Garnishes & Pantry';
+      if (/\b(gin|hendrick'?s|tanqueray|bombay|beefeater|botanist|mermaid|plymouth|aviation|empress|roku)\b/.test(n)) return 'Gin';
+      if (/\b(vodka|tito'?s|ketel one|grey goose|belvedere|absolut|smirnoff|chopin|haku|reyka)\b/.test(n)) return 'Vodka';
+      if (/\b(tequila|mezcal|casamigos|espol[oò]n|don julio|patr[oó]n|fortaleza|herradura|ocho|altos|milagro)\b/.test(n)) return 'Tequila & Agave';
+      if (/\b(rum|appleton|mount gay|planteray|plantation|flor de ca[nñ]a|el dorado|goslings|bacardi|diplom[aá]tico|zacapa|smith & cross)\b/.test(n)) return 'Rum';
+      if (/\b(bourbon|rye|scotch|whiskey|whisky|bulleit|heaven hill|maker'?s|woodford|buffalo trace|wild turkey|elijah craig|four roses|knob creek|old forester|eagle rare|larceny|remus|high west|rittenhouse|sazerac|blanton|weller)\b/.test(n)) return 'Whiskey & Bourbon';
+      return fallbackCat;
+    }
+
+    // --- STREAMLINED ADD / EDIT ITEM MODAL (ONLY NAME, PURCHASE DATE & OPEN DATE; ALL ELSE AUTO-CALCULATED) ---
     function openInventoryModal(existing = null, prefillName = '', defaultCategory = '') {
       const initCat = defaultCategory || getDefaultCategoryForCurrentBarView();
       const item = existing || {
@@ -5377,220 +5690,108 @@
             </button>
           </div>
         ` : ''}
-        <form id="inv-form" class="space-y-3 text-xs">
+        <form id="inv-form" class="space-y-4 text-xs">
           <input type="hidden" name="id" value="${esc(item.id || '')}" />
+
           <div>
             <label class="block text-bar-muted font-semibold mb-1">Item Name *</label>
             <input id="f-inv-name" name="name" required value="${esc(item.name)}" placeholder="e.g. Bulleit Bourbon, Dolin Dry Vermouth, Fresh Lemons"
-              class="w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm focus:outline-none focus:border-amber-500" />
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm focus:outline-none focus:border-amber-500" />
           </div>
 
-          <div>
-            <label class="block text-bar-muted font-semibold mb-1">Category</label>
-            <select id="f-inv-cat" name="category" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
-              ${CATEGORIES.map(c => `<option value="${esc(c)}" ${item.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-bar-muted font-semibold mb-1">Status</label>
-              <select id="f-inv-status" name="status" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
-                ${['unopened', 'opened', 'low', 'empty'].map(s => `<option value="${s}" ${item.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-              </select>
+              <label class="block text-bar-muted font-semibold mb-1">Purchase Date</label>
+              <input id="f-inv-purchase" type="date" name="purchaseDate" value="${esc(item.purchaseDate || '')}"
+                class="w-full px-3 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm focus:outline-none focus:border-amber-500" />
             </div>
             <div>
-              <label class="block text-bar-muted font-semibold mb-1">Storage</label>
-              <select id="f-inv-storage" name="storage" class="w-full px-2.5 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">
-                ${['shelf', 'fridge', 'freezer'].map(s => `<option value="${s}" ${item.storage === s ? 'selected' : ''}>${s}</option>`).join('')}
-              </select>
+              <label class="block text-bar-muted font-semibold mb-1">Open Date</label>
+              <input id="f-inv-opened" type="date" name="openedDate" value="${esc(item.openedDate || '')}"
+                class="w-full px-3 py-2.5 rounded-xl bg-bar-bg border border-bar-border text-bar-cream text-sm focus:outline-none focus:border-amber-500" />
             </div>
           </div>
 
-          <!-- Hybrid Auto-Expiry Helper Banner + AI Estimate Button -->
-          <div class="p-3 rounded-xl bg-bar-bg border border-amber-500/30 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span id="f-expiry-hint" class="text-[11px] text-amber-300 font-medium">Auto-expiry updates from purchase/open date</span>
-              <button type="button" id="btn-ai-est-expiry" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-[11px]">
-                ✨ AI Estimate
-              </button>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Purchased</label>
-                <input id="f-inv-purchase" type="date" name="purchaseDate" value="${esc(item.purchaseDate || '')}" class="w-full px-2 py-1.5 rounded-lg bg-bar-card border border-bar-border text-bar-cream" />
-              </div>
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Opened</label>
-                <input id="f-inv-opened" type="date" name="openedDate" value="${esc(item.openedDate || '')}" class="w-full px-2 py-1.5 rounded-lg bg-bar-card border border-bar-border text-bar-cream" />
-              </div>
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Expiry / Peak</label>
-                <input id="f-inv-expiry" type="date" name="expiryDate" value="${esc(item.expiryDate || '')}" class="w-full px-2 py-1.5 rounded-lg bg-bar-card border border-bar-border text-bar-cream" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 items-center pt-1">
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Shelf Life (days, 0 = stable)</label>
-                <input id="f-inv-days" type="number" min="0" name="shelfLifeDays" value="${esc(item.shelfLifeDays || '')}" placeholder="Auto"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-bar-card border border-bar-border text-bar-cream" />
-              </div>
-              <div>
-                <label class="block text-bar-muted font-semibold mb-1">Expiry Clock Starts</label>
-                <select id="f-inv-clock" name="clockStart" class="w-full px-2 py-1.5 rounded-lg bg-bar-card border border-bar-border text-bar-cream">
-                  <option value="opened" ${(item.clockStart || 'opened') === 'opened' ? 'selected' : ''}>When Opened</option>
-                  <option value="purchase" ${item.clockStart === 'purchase' ? 'selected' : ''}>On Purchase</option>
-                  <option value="none" ${item.clockStart === 'none' ? 'selected' : ''}>Shelf-Stable</option>
-                </select>
-              </div>
-            </div>
-
-            <label class="flex items-center gap-2 pt-1 cursor-pointer">
-              <input id="f-inv-fridge" type="checkbox" name="needsFridgeAfterOpen" ${item.needsFridgeAfterOpen ? 'checked' : ''} class="w-4 h-4 accent-amber-500" />
-              <span class="text-bar-cream">Move to fridge once opened</span>
-            </label>
-          </div>
-
-          <div>
-            <label class="block text-bar-muted font-semibold mb-1">Notes</label>
-            <textarea id="f-inv-notes" name="notes" rows="1" placeholder="Flavor notes, proof, style (e.g. high-rye spicy, wheated sweet, 100 proof, citrus botanicals)"
-              class="auto-expand w-full px-3 py-2 rounded-xl bg-bar-bg border border-bar-border text-bar-cream">${esc(item.notes || '')}</textarea>
-          </div>
-
-          <div class="flex items-center justify-between pt-2">
+          <div class="flex items-center justify-between pt-2 border-t border-bar-border">
             ${existing ? `<button type="button" id="btn-del-inv" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-300 font-semibold">Delete</button>` : '<span></span>'}
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">${existing ? 'Save Item' : 'Add Item'}</button>
           </div>
         </form>
       `);
 
-      let userManuallyEditedExpiry = !!existing?.expiryDate;
-
-      function applyLocalExpiryRule(forceRule = false) {
-        const name = $('f-inv-name').value;
-        const cat = $('f-inv-cat').value;
-        const status = $('f-inv-status').value;
-        const est = estimateBottleShelfLifeLocal(name, cat);
-
-        if (est.matched && (forceRule || !existing)) {
-          $('f-inv-days').value = est.shelfLifeDays;
-          $('f-inv-clock').value = est.clockStart;
-          $('f-inv-fridge').checked = est.needsFridgeAfterOpen;
-          if (est.clockStart === 'purchase' || ((status === 'opened' || status === 'low') && est.needsFridgeAfterOpen)) {
-            $('f-inv-storage').value = est.storage;
-          }
-          $('f-expiry-hint').textContent = `✓ ${est.hint}`;
-        } else if (!est.matched) {
-          $('f-expiry-hint').textContent = 'Unusual item? Tap ✨ AI Estimate to calculate shelf life.';
-        }
-
-        recalcExpiryDate();
-      }
-
-      function recalcExpiryDate() {
-        const status = $('f-inv-status').value;
-        const days = Number($('f-inv-days').value || 0);
-        const clockStart = $('f-inv-clock').value;
-        if ((status === 'opened' || status === 'low') && !$('f-inv-opened').value) {
-          $('f-inv-opened').value = todayISO();
-        }
-        if ((status === 'opened' || status === 'low') && $('f-inv-fridge').checked) {
-          $('f-inv-storage').value = 'fridge';
-        }
-        if (!userManuallyEditedExpiry) {
-          $('f-inv-expiry').value = calculateExpiryDateForBottle({
-            status,
-            purchaseDate: $('f-inv-purchase').value,
-            openedDate: $('f-inv-opened').value,
-            shelfLifeDays: days,
-            clockStart
-          });
-        }
-      }
-
-      $('f-inv-name').addEventListener('blur', () => applyLocalExpiryRule(false));
-      $('f-inv-cat').addEventListener('change', () => applyLocalExpiryRule(false));
-      $('f-inv-status').addEventListener('change', () => { userManuallyEditedExpiry = false; recalcExpiryDate(); });
-      $('f-inv-purchase').addEventListener('change', () => { userManuallyEditedExpiry = false; recalcExpiryDate(); });
-      $('f-inv-opened').addEventListener('change', () => { userManuallyEditedExpiry = false; recalcExpiryDate(); });
-      $('f-inv-days').addEventListener('input', () => { userManuallyEditedExpiry = false; recalcExpiryDate(); });
-      $('f-inv-clock').addEventListener('change', () => { userManuallyEditedExpiry = false; recalcExpiryDate(); });
-      $('f-inv-expiry').addEventListener('change', () => { userManuallyEditedExpiry = true; });
-
-      // Run once on open for new items with a prefilled name
-      if (!existing && prefillName) applyLocalExpiryRule(true);
-
-      // AI Shelf-Life Estimator Button (Hybrid Fallback)
-      $('btn-ai-est-expiry').addEventListener('click', async () => {
-        const name = $('f-inv-name').value.trim();
-        if (!name) { showToast('Enter a bottle or ingredient name first.'); return; }
-        const btn = $('btn-ai-est-expiry');
-        btn.disabled = true;
-        btn.textContent = 'Estimating…';
-        try {
-          const prompt = `Estimate realistic home-bar shelf life and storage for "${name}" (category: ${$('f-inv-cat').value}).
-Important household storage rule: Red wine does NOT need to go in the fridge (set needsFridgeAfterOpen: false, storage: "shelf", shelfLifeDays: 5). White, rosé, and sparkling wines should be refrigerated once opened.
-Return STRICT JSON:
-{
-  "shelfLifeDays": number (0 if shelf-stable spirit/bitters/dry spice; otherwise days at peak freshness),
-  "clockStart": "purchase" (fresh produce/dairy) | "opened" (vermouth/wine/mixers/cream liqueurs/olives) | "none" (shelf-stable),
-  "needsFridgeAfterOpen": true or false,
-  "storage": "shelf" | "fridge" | "freezer",
-  "hint": "Concise 1-sentence storage & shelf-life guidance"
-}`;
-          const res = await callGeminiJSON([{ role: 'user', parts: [{ text: prompt }] }]);
-          $('f-inv-days').value = Number(res.shelfLifeDays || 0);
-          $('f-inv-clock').value = ['purchase', 'opened', 'none'].includes(res.clockStart) ? res.clockStart : 'opened';
-          $('f-inv-fridge').checked = !!res.needsFridgeAfterOpen;
-          if (res.storage && ['shelf', 'fridge', 'freezer'].includes(res.storage)) {
-            if (res.clockStart === 'purchase' || $('f-inv-status').value !== 'unopened') {
-              $('f-inv-storage').value = res.storage;
-            }
-          }
-          $('f-expiry-hint').textContent = `✨ ${res.hint || 'Estimated by Gemini'}`;
-          userManuallyEditedExpiry = false;
-          recalcExpiryDate();
-          if (res.hint && !$('f-inv-notes').value.trim()) {
-            $('f-inv-notes').value = res.hint;
-          }
-        } catch (err) {
-          showToast('AI estimate failed: ' + err.message);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = '✨ AI Estimate';
-        }
-      });
-
       $('inv-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        const newStatus = fd.get('status');
-        const becameEmpty = existing && existing.status !== 'empty' && newStatus === 'empty';
+        const itemName = String(fd.get('name') || '').trim();
+        if (!itemName) return;
 
-        const itemName = fd.get('name').trim();
-        const itemCategory = fd.get('category');
-        const itemNotes = fd.get('notes').trim();
+        const purchaseDate = String(fd.get('purchaseDate') || '').trim();
+        const openedDate = String(fd.get('openedDate') || '').trim();
+
+        // Silently preserve or auto-infer category, role & metadata
+        const itemCategory = existing?.category || (state.invActiveGroup ? initCat : inferCategoryFromName(itemName, initCat));
+        const itemNotes = existing?.notes || '';
+        const est = estimateBottleShelfLifeLocal(itemName, itemCategory);
+
+        // Silently auto-calculate status from Open Date
+        let status = 'unopened';
+        if (openedDate) {
+          status = (existing?.status === 'low') ? 'low' : 'opened';
+        } else if (existing?.status === 'empty') {
+          status = 'empty';
+        } else {
+          status = 'unopened';
+        }
+
+        // Silently auto-calculate shelf life, fridge flag, clock start & expiry date
+        const shelfLifeDays = est.matched
+          ? Number(est.shelfLifeDays || 0)
+          : Number(existing?.shelfLifeDays || 0);
+        const clockStart = est.matched
+          ? (est.clockStart || (shelfLifeDays > 0 ? 'opened' : 'none'))
+          : (existing?.clockStart || (shelfLifeDays > 0 ? 'opened' : 'none'));
+        const needsFridgeAfterOpen = est.isRedWine
+          ? false
+          : (est.matched ? !!est.needsFridgeAfterOpen : !!existing?.needsFridgeAfterOpen);
+
+        let storage = existing?.storage === 'freezer' ? 'freezer' : 'shelf';
+        if (est.isRedWine) {
+          storage = 'shelf';
+        } else if (est.isFreshProduce) {
+          storage = est.storage || 'fridge';
+        } else if ((status === 'opened' || status === 'low') && needsFridgeAfterOpen) {
+          storage = 'fridge';
+        } else if (!existing) {
+          storage = clockStart === 'purchase' ? (est.storage || 'fridge') : 'shelf';
+        } else if (needsFridgeAfterOpen && status === 'unopened') {
+          storage = 'shelf';
+        } else if (!needsFridgeAfterOpen && est.matched && est.storage === 'shelf') {
+          storage = 'shelf';
+        }
+
+        const expiryDate = calculateExpiryDateForBottle({
+          status,
+          purchaseDate,
+          openedDate,
+          shelfLifeDays,
+          clockStart
+        });
+
         const payload = {
           name: itemName,
           category: itemCategory,
           bottleRole: inferItemRole(itemName, itemCategory, existing?.bottleRole || '', itemNotes),
-          status: newStatus,
-          storage: fd.get('storage'),
-          purchaseDate: fd.get('purchaseDate') || '',
-          openedDate: fd.get('openedDate') || '',
-          expiryDate: fd.get('expiryDate') || '',
-          shelfLifeDays: fd.get('shelfLifeDays') ? Number(fd.get('shelfLifeDays')) : 0,
-          clockStart: fd.get('clockStart') || 'opened',
-          needsFridgeAfterOpen: fd.get('needsFridgeAfterOpen') === 'on',
-          notes: fd.get('notes').trim(),
+          status,
+          storage,
+          purchaseDate,
+          openedDate,
+          expiryDate,
+          shelfLifeDays,
+          clockStart,
+          needsFridgeAfterOpen,
+          notes: itemNotes,
           updatedAt: new Date().toISOString()
         };
-        if (becameEmpty) payload.finishedDate = todayISO();
-        if (!payload.expiryDate && payload.shelfLifeDays > 0 && payload.status !== 'empty') {
-          payload.expiryDate = calculateExpiryDateForBottle(payload);
-        }
 
         const id = fd.get('id');
         if (id) {
@@ -5602,7 +5803,6 @@ Return STRICT JSON:
         }
 
         closeModal();
-        if (becameEmpty) openEmptyRestockPrompt(payload);
       });
 
       if (existing) {
@@ -6377,8 +6577,8 @@ Return STRICT JSON:
           drinkType: 'drink',
           recipeId: recipe.id,
           bottlesUsed: avail.ingredientsWithStatus
+            .filter(i => !i.optional)
             .map((i, idx) => (i.isMainLiquor && chosenBottles[idx]) ? chosenBottles[idx] : i.name)
-            .slice(0, 4)
             .join(', ')
         });
       };
@@ -7362,8 +7562,14 @@ If no drink recipe is present, return { "recipes": [] }.`;
         showToast(`Logged ${drinkName} for ${forPerson}!`);
         closeModal();
 
-        // Check if any bottle mentioned is currently marked "unopened" in inventory
-        const unopenedMatches = findUnopenedBottlesInText(`${bottlesUsed}, ${drinkName}`);
+        // Only prompt for unopened bottles strictly related to this poured drink/recipe
+        const unopenedMatches = findUnopenedBottlesForPour({
+          bottlesUsed,
+          drinkName,
+          drinkType: payload.drinkType,
+          recipeId: payload.recipeId,
+          sourceInventoryId: prefill.sourceInventoryId || ''
+        });
         if (unopenedMatches.length) {
           openUnopenedBottlesPrompt(unopenedMatches, pourDate);
         }
@@ -8861,6 +9067,8 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
           state.invSearch = '';
           $('inv-search').value = '';
           renderInventoryTab();
+          pushNavState();
+          return;
         }
         switchTab(btn.dataset.tab);
       });
@@ -8874,9 +9082,27 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       if (state.activeTab === 'settings') switchTab(state.lastMainTab || 'inventory');
       else switchTab('settings');
     });
-    $('btn-close-settings').addEventListener('click', () => switchTab(state.lastMainTab || 'inventory'));
-    $('modal-close').addEventListener('click', closeModal);
+    $('btn-close-settings').addEventListener('click', () => {
+      navigateBackOrFallback(() => switchTab(state.lastMainTab || 'inventory'));
+    });
+    $('modal-close').addEventListener('click', () => closeModal());
     $('modal-overlay').addEventListener('click', (e) => { if (e.target === $('modal-overlay')) closeModal(); });
+
+    // Android / Browser Hardware Back Button Handler
+    window.addEventListener('popstate', (e) => {
+      if (suppressPopCount > 0) {
+        suppressPopCount--;
+        return;
+      }
+      if (isModalCurrentlyOpen()) {
+        closeModal(true);
+        return;
+      }
+      if (e.state && e.state.hbNav) {
+        if (navShadowStack.length > 1) navShadowStack.pop();
+        applyNavSnapshot(e.state);
+      }
+    });
 
     // Inventory tab controls (Category Cards + Drill-Down)
     $('btn-add-item').addEventListener('click', () => openInventoryModal());
@@ -8884,13 +9110,16 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     $('inv-search').addEventListener('input', (e) => { state.invSearch = e.target.value; renderInventoryTab(); });
 
     $('btn-inv-back').addEventListener('click', () => {
-      state.invActiveGroup = null;
-      state.invSpiritSubFilter = 'All';
-      state.invChecklistStock = 'all';
-      state.invChecklistSection = 'All';
-      state.invSearch = '';
-      $('inv-search').value = '';
-      renderInventoryTab();
+      navigateBackOrFallback(() => {
+        state.invActiveGroup = null;
+        state.invSpiritSubFilter = 'All';
+        state.invChecklistStock = 'all';
+        state.invChecklistSection = 'All';
+        state.invSearch = '';
+        $('inv-search').value = '';
+        renderInventoryTab();
+        pushNavState();
+      });
     });
 
     $('inv-checklist-controls').addEventListener('click', (e) => {
@@ -8915,6 +9144,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
         state.invSpiritSubFilter = spiritBtn.dataset.openSpirit;
         state.invStatusFilter = 'in_stock';
         renderInventoryTab();
+        pushNavState();
         return;
       }
       const card = e.target.closest('[data-open-group]');
@@ -8925,6 +9155,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       state.invChecklistSection = 'All';
       state.invStatusFilter = 'in_stock';
       renderInventoryTab();
+      pushNavState();
     });
 
     $('inv-category-cards').addEventListener('keydown', (e) => {
@@ -8938,6 +9169,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       state.invChecklistSection = 'All';
       state.invStatusFilter = 'in_stock';
       renderInventoryTab();
+      pushNavState();
     });
 
     $('inv-quick-views').addEventListener('click', (e) => {
@@ -8946,6 +9178,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       state.invActiveGroup = btn.dataset.openGroup;
       state.invSpiritSubFilter = 'All';
       renderInventoryTab();
+      pushNavState();
     });
 
     $('inv-spirit-subfilters').addEventListener('click', (e) => {
@@ -8953,6 +9186,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       if (!btn) return;
       state.invSpiritSubFilter = btn.dataset.spiritSub;
       renderInventoryTab();
+      pushNavState();
     });
 
     $('inv-status-filters').addEventListener('click', (e) => {
@@ -9073,6 +9307,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       btn.addEventListener('click', () => {
         state.historySubTab = btn.dataset.histSubtab;
         renderHistoryTab();
+        pushNavState();
       });
     });
 
@@ -9135,6 +9370,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       btn.addEventListener('click', () => {
         state.settingsSubTab = btn.dataset.settingsSubtab;
         renderSettingsTab();
+        pushNavState();
       });
     });
 
@@ -9504,6 +9740,15 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       const stapleToggle = e.target.closest('[data-toggle-staple]');
       if (stapleToggle) {
         await toggleStapleItem(stapleToggle.dataset.toggleStaple);
+        return;
+      }
+
+      const recExampleToggle = e.target.closest('[data-toggle-recipes]');
+      if (recExampleToggle) {
+        const sid = recExampleToggle.dataset.toggleRecipes;
+        if (state.invExpandedRecipes.has(sid)) state.invExpandedRecipes.delete(sid);
+        else state.invExpandedRecipes.add(sid);
+        renderInventoryTab();
         return;
       }
 
