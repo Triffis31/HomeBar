@@ -371,6 +371,14 @@
 
       <!-- TAB 2: RECIPES -->
       <section id="tab-recipes" class="hidden space-y-4">
+        <!-- Sub-Tab Toggle: My Recipes | Discover Classic Library -->
+        <div role="radiogroup" aria-label="Recipes view" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bar-card border border-bar-border">
+          <button type="button" role="radio" aria-checked="true" data-rec-subtab="mine"
+            class="rec-subtab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition">📚 My Recipes (<span id="rec-mine-count">0</span>)</button>
+          <button type="button" role="radio" aria-checked="false" data-rec-subtab="discover"
+            class="rec-subtab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition">🧭 Discover (<span id="rec-discover-count">0</span>)</button>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="relative flex-1 min-w-[200px]">
             <input id="recipe-search" type="search" placeholder="Search recipes, spirits, ingredients…"
@@ -388,8 +396,8 @@
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="recipe-availability-filters">
           <button data-rec-filter="ready" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-500 text-bar-bg">Ready Tonight</button>
           <button data-rec-filter="store_run" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">🛒 Store Run</button>
-          <button data-rec-filter="favorites" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">❤️ Favorites (<span id="rec-fav-count">0</span>)</button>
-          <button data-rec-filter="ai" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">✨ Saved AI</button>
+          <button data-rec-filter="favorites" data-mine-only="1" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">❤️ Favorites (<span id="rec-fav-count">0</span>)</button>
+          <button data-rec-filter="ai" data-mine-only="1" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">✨ Saved AI</button>
           <button data-rec-filter="all" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted">All Recipes</button>
         </div>
 
@@ -401,6 +409,14 @@
             <button type="button" data-rec-store="liquor" class="rec-store-chip px-3 py-1 rounded-lg bg-bar-bg border border-bar-border text-bar-muted hover:text-bar-cream font-semibold">🍾 Liquor</button>
             <button type="button" data-rec-store="both" class="rec-store-chip px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 font-semibold">🛒+🍾 Both</button>
           </div>
+        </div>
+
+        <!-- Discover Collection Filter Pills -->
+        <div id="discover-collection-filters" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-disc-col="all" class="disc-col-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-amber-500/20 border border-amber-500/50 text-amber-300">All Collections</button>
+          <button type="button" data-disc-col="iba" class="disc-col-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream">🏛️ IBA Official</button>
+          <button type="button" data-disc-col="classic_craft" class="disc-col-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream">📖 Classic Craft</button>
+          <button type="button" data-disc-col="modern_craft" class="disc-col-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream">🍸 Modern Craft</button>
         </div>
 
         <!-- Multi-Select Main Liquors Filter -->
@@ -420,8 +436,11 @@
         <div class="bg-bar-card border border-bar-border rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold text-bar-cream flex items-center gap-1.5">✨ AI Mixer & Sommelier</h2>
-              <p class="text-xs text-bar-muted">Uses your live bar, tools, expiring bottles, and saved taste profiles.</p>
+              <h2 class="text-sm font-bold text-bar-cream flex items-center gap-1.5 flex-wrap">
+                <span>✨ AI Mixer & Sommelier</span>
+                <span id="ai-catalog-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+              </h2>
+              <p class="text-xs text-bar-muted">Uses your live bar, tools, expiring bottles, verified catalog, and saved taste profiles.</p>
             </div>
             <button id="btn-clear-chat" class="text-xs text-bar-muted hover:text-bar-cream underline">New Chat</button>
           </div>
@@ -1004,7 +1023,7 @@
       'Garnishes & Pantry': { badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30', icon: '🫒' }
     };
 
-    const SPIRIT_FILTER_OPTIONS = ['Bourbon', 'Rye', 'Gin', 'Vodka', 'Tequila', 'Rum', 'Liqueur'];
+    const SPIRIT_FILTER_OPTIONS = ['Bourbon', 'Rye', 'Scotch', 'Gin', 'Vodka', 'Tequila', 'Mezcal', 'Rum', 'Brandy', 'Liqueur'];
 
     const SPIRIT_SUBFILTERS = [
       { id: 'Whiskey & Bourbon', label: 'Whiskey & Bourbon', shortLabel: 'Whiskey & Bourbon' },
@@ -1823,7 +1842,12 @@
       invExpandedBrands: new Set(),  // expanded staple IDs for brand guides
       invExpandedRecipes: new Set(), // expanded staple IDs for recipe examples
       invSearch: '',
-      // Recipes filters (consistent store type, no max cap)
+      // Recipes & Discover Catalog state
+      recSubTab: 'mine', // 'mine' | 'discover'
+      discoverCollection: 'all', // 'all' | 'iba' | 'classic_craft' | 'modern_craft'
+      catalog: [],
+      catalogLoaded: false,
+      catalogError: false,
       recAvailabilityFilter: 'ready',
       recStoreType: 'both', // 'grocery' | 'liquor' | 'both'
       recSpiritFilters: new Set(),
@@ -1997,6 +2021,7 @@
         invChecklistStock: state.invChecklistStock || 'all',
         invChecklistSection: state.invChecklistSection || 'All',
         invStatusFilter: state.invStatusFilter || 'in_stock',
+        recSubTab: state.recSubTab || 'mine',
         historySubTab: state.historySubTab || 'profile',
         settingsSubTab: state.settingsSubTab || 'general',
         modal: !!modalOpen
@@ -2004,7 +2029,7 @@
     }
 
     function navKeyFromSnapshot(s) {
-      return [s.tab, s.invActiveGroup || '', s.invSpiritSubFilter, s.historySubTab, s.settingsSubTab].join('|');
+      return [s.tab, s.invActiveGroup || '', s.invSpiritSubFilter, s.recSubTab || 'mine', s.historySubTab, s.settingsSubTab].join('|');
     }
 
     function initNavHistory() {
@@ -2051,6 +2076,7 @@
         state.invChecklistStock = snap.invChecklistStock || 'all';
         state.invChecklistSection = snap.invChecklistSection || 'All';
         state.invStatusFilter = snap.invStatusFilter || 'in_stock';
+        state.recSubTab = snap.recSubTab || 'mine';
         state.historySubTab = snap.historySubTab || 'profile';
         state.settingsSubTab = snap.settingsSubTab || 'general';
         if (snap.tab === 'inventory' && !snap.invActiveGroup && state.invSearch) {
@@ -3977,7 +4003,7 @@
 
       // Inventory & Recipes host-only action buttons
       if ($('inv-action-btns')) $('inv-action-btns').classList.toggle('hidden', guest);
-      if ($('rec-action-btns')) $('rec-action-btns').classList.toggle('hidden', guest);
+      if ($('rec-action-btns')) $('rec-action-btns').classList.toggle('hidden', guest || state.recSubTab === 'discover');
 
       // History/Taste host-only controls
       if ($('btn-log-drink')) $('btn-log-drink').classList.toggle('hidden', guest);
@@ -4705,16 +4731,117 @@
       $('inv-grid').innerHTML = filtered.map(renderInventoryItemCard).join('');
     }
 
-    // --- TAB 2: RECIPES (CONSISTENT STORE-TYPE FILTER, NO MAX CAP) ---
+    // --- STATIC REFERENCE CATALOG LOADER & HELPERS ---
+    async function loadRecipeCatalog() {
+      try {
+        const res = await fetch('./catalog.json');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const list = Array.isArray(data?.recipes) ? data.recipes : (Array.isArray(data) ? data : []);
+        state.catalog = list;
+        state.catalogLoaded = true;
+        state.catalogError = false;
+      } catch (err) {
+        console.warn('Could not load catalog.json:', err.message);
+        state.catalog = [];
+        state.catalogLoaded = true;
+        state.catalogError = true;
+      }
+      renderRecipesTab();
+      renderAiControls();
+    }
+
+    function isCatalogRecipeSaved(recipeName) {
+      const target = String(recipeName || '').trim().toLowerCase();
+      if (!target) return false;
+      return state.recipes.some(r => String(r.name || '').trim().toLowerCase() === target);
+    }
+
+    async function saveCatalogRecipeToBar(catalogId) {
+      if (isGuestMode() || !state.householdId) return null;
+      const catRec = state.catalog.find(r => r.id === catalogId);
+      if (!catRec) return null;
+
+      const existing = state.recipes.find(r => String(r.name || '').trim().toLowerCase() === String(catRec.name || '').trim().toLowerCase());
+      if (existing) {
+        showToast(`"${catRec.name}" is already in My Recipes ✓`);
+        return existing.id;
+      }
+
+      const normalizedIngredients = (catRec.ingredients || []).map(ing => {
+        const types = ing.spiritType
+          ? classifyTextAsMainLiquors(String(ing.spiritType))
+          : classifyTextAsMainLiquors(String(ing.name || ''));
+        if (types.length) {
+          const genericName = getGenericBaseSpiritName(ing.name, types);
+          const primaryType = types.find(t => t !== 'whiskey') || types[0];
+          return { ...ing, name: genericName, spiritType: MAIN_LIQUOR_LABELS[primaryType] || genericName };
+        }
+        return { ...ing };
+      });
+
+      const docRef = await addDoc(collection(db, 'homebar_households', state.householdId, 'recipes'), {
+        name: catRec.name,
+        source: 'catalog',
+        originType: catRec.originType || 'Classic',
+        collection: catRec.collection || '',
+        baseSpirit: catRec.baseSpirit || 'Mixed',
+        method: catRec.method || 'stir',
+        tagline: catRec.tagline || '',
+        ingredients: normalizedIngredients,
+        garnish: catRec.garnish || '',
+        instructions: catRec.instructions || '',
+        favorite: false,
+        createdByUid: state.authUser?.uid || '',
+        createdAt: new Date().toISOString()
+      });
+      showToast(`Saved "${catRec.name}" to My Recipes! 🍸`);
+      return docRef.id;
+    }
+
+    // --- TAB 2: RECIPES (MY RECIPES | DISCOVER CLASSIC LIBRARY) ---
     function renderRecipesTab() {
+      const isDiscover = state.recSubTab === 'discover';
+      const guest = isGuestMode();
+
+      if ($('rec-mine-count')) $('rec-mine-count').textContent = state.recipes.length;
+      if ($('rec-discover-count')) $('rec-discover-count').textContent = state.catalog.length;
+
+      document.querySelectorAll('.rec-subtab-btn').forEach(btn => {
+        const active = btn.dataset.recSubtab === state.recSubTab;
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.className = active
+          ? 'rec-subtab-btn py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-bar-bg transition'
+          : 'rec-subtab-btn py-2 px-3 rounded-lg text-xs font-bold text-bar-muted hover:text-bar-cream transition';
+      });
+
+      if ($('rec-action-btns')) {
+        $('rec-action-btns').classList.toggle('hidden', guest || isDiscover);
+      }
+
+      if ($('recipe-search')) {
+        $('recipe-search').placeholder = isDiscover
+          ? 'Search 350+ classics by name, spirit, tag (smoky, tiki, bitter)…'
+          : 'Search recipes, spirits, ingredients…';
+      }
+
+      // Hide My-Recipes-only filter pills (Favorites / Saved AI) when browsing Discover
+      if (isDiscover && (state.recAvailabilityFilter === 'favorites' || state.recAvailabilityFilter === 'ai')) {
+        state.recAvailabilityFilter = 'ready';
+      }
+      document.querySelectorAll('#recipe-availability-filters [data-mine-only="1"]').forEach(btn => {
+        btn.classList.toggle('hidden', isDiscover);
+      });
+
       const favCount = state.recipes.filter(r => r.favorite).length;
       $('rec-fav-count').textContent = favCount;
 
       document.querySelectorAll('#recipe-availability-filters button').forEach(btn => {
         const active = btn.dataset.recFilter === state.recAvailabilityFilter;
-        btn.className = active
+        const hiddenCls = (isDiscover && btn.dataset.mineOnly === '1') ? ' hidden' : '';
+        btn.className = (active
           ? 'px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-amber-500 text-bar-bg'
-          : 'px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream';
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream') + hiddenCls;
       });
 
       const showStoreCtrl = state.recAvailabilityFilter === 'store_run';
@@ -4725,6 +4852,18 @@
           ? 'rec-store-chip px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-500/50 text-amber-300 font-semibold'
           : 'rec-store-chip px-3 py-1 rounded-lg bg-bar-bg border border-bar-border text-bar-muted hover:text-bar-cream font-semibold';
       });
+
+      // Discover Collection filter bar
+      const colBar = $('discover-collection-filters');
+      if (colBar) {
+        colBar.classList.toggle('hidden', !isDiscover);
+        colBar.querySelectorAll('.disc-col-btn').forEach(btn => {
+          const active = btn.dataset.discCol === state.discoverCollection;
+          btn.className = active
+            ? 'disc-col-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-amber-500/20 border border-amber-500/50 text-amber-300'
+            : 'disc-col-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap bg-bar-card border border-bar-border text-bar-muted hover:text-bar-cream';
+        });
+      }
 
       const allSelected = state.recSpiritFilters.size === 0;
       const hintEl = $('rec-spirit-hint');
@@ -4742,24 +4881,43 @@
           }">${active ? '✓ ' : ''}${esc(s)}</button>`;
         }).join('');
 
+      if (isDiscover && !state.catalogLoaded) {
+        $('recipes-grid').innerHTML = `<div class="col-span-full text-center py-12 text-bar-muted text-sm bg-bar-card border border-bar-border rounded-2xl animate-pulse">Loading Classic Library…</div>`;
+        return;
+      }
+
+      if (isDiscover && (state.catalogError || !state.catalog.length)) {
+        $('recipes-grid').innerHTML = `<div class="col-span-full text-center py-12 px-4 text-bar-muted text-sm bg-bar-card border border-bar-border rounded-2xl space-y-2">
+          <p class="font-bold text-bar-cream">Classic Library not found yet</p>
+          <p class="text-xs">Upload <code class="text-amber-300">catalog.json</code> to the root of your GitHub repo alongside <code class="text-amber-300">index.html</code> and refresh.</p>
+        </div>`;
+        return;
+      }
+
       const q = state.recSearch.trim().toLowerCase();
-      const evaluated = state.recipes.map(r => ({ recipe: r, avail: evaluateRecipeAvailability(r) }));
+      const sourceList = isDiscover ? state.catalog : state.recipes;
+      const evaluated = sourceList.map(r => ({ recipe: r, avail: evaluateRecipeAvailability(r) }));
+      const savedNameSet = isDiscover ? new Set(state.recipes.map(r => String(r.name || '').trim().toLowerCase())) : null;
 
       const filtered = evaluated.filter(({ recipe, avail }) => {
         if (state.recAvailabilityFilter === 'ready' && !avail.ready) return false;
         if (state.recAvailabilityFilter === 'store_run') {
           if (avail.ready) return false;
           if (state.recStoreType === 'grocery') {
-            // Every missing item must be a grocery item (no liquor store needed)
             if (!avail.missingAisles.every(a => a === 'grocery')) return false;
           } else if (state.recStoreType === 'liquor') {
-            // Every missing item must be a liquor store item (no grocery store needed)
             if (!avail.missingAisles.every(a => a === 'liquor')) return false;
           }
-          // 'both' shows all recipes missing any number of ingredients from either/both stores
         }
-        if (state.recAvailabilityFilter === 'favorites' && !recipe.favorite) return false;
-        if (state.recAvailabilityFilter === 'ai' && recipe.source !== 'ai') return false;
+        if (!isDiscover) {
+          if (state.recAvailabilityFilter === 'favorites' && !recipe.favorite) return false;
+          if (state.recAvailabilityFilter === 'ai' && recipe.source !== 'ai') return false;
+        } else if (state.discoverCollection !== 'all') {
+          const col = String(recipe.collection || '').toLowerCase();
+          if (state.discoverCollection === 'iba' && !col.startsWith('iba')) return false;
+          if (state.discoverCollection === 'classic_craft' && col !== 'classic craft') return false;
+          if (state.discoverCollection === 'modern_craft' && col !== 'modern craft') return false;
+        }
 
         if (state.recSpiritFilters.size > 0) {
           const base = (recipe.baseSpirit || '').toLowerCase();
@@ -4767,14 +4925,26 @@
         }
 
         if (q) {
-          const hay = `${recipe.name} ${recipe.baseSpirit} ${recipe.tagline || ''} ${(recipe.ingredients || []).map(i => i.name).join(' ')}`.toLowerCase();
+          const hay = `${recipe.name} ${recipe.baseSpirit} ${recipe.tagline || ''} ${recipe.collection || ''} ${(recipe.tags || []).join(' ')} ${(recipe.ingredients || []).map(i => i.name).join(' ')}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
+      if (isDiscover) {
+        filtered.sort((a, b) =>
+          Number(b.avail.ready) - Number(a.avail.ready) ||
+          a.avail.missingCount - b.avail.missingCount ||
+          (a.recipe.name || '').localeCompare(b.recipe.name || '')
+        );
+      }
+
       if (!filtered.length) {
-        $('recipes-grid').innerHTML = `<div class="col-span-full text-center py-12 text-bar-muted text-sm bg-bar-card border border-bar-border rounded-2xl">No recipes match this filter. Try switching store type, spirit filters, or asking the AI Mixer!</div>`;
+        $('recipes-grid').innerHTML = `<div class="col-span-full text-center py-12 text-bar-muted text-sm bg-bar-card border border-bar-border rounded-2xl">${
+          isDiscover
+            ? 'No catalog classics match this filter. Try switching to <strong>🛒 Store Run</strong>, <strong>All Recipes</strong>, or clearing your spirit filters.'
+            : 'No recipes match this filter. Try switching store type, spirit filters, checking <strong>🧭 Discover</strong>, or asking the AI Mixer!'
+        }</div>`;
         return;
       }
 
@@ -4782,24 +4952,34 @@
         const storeLabel = avail.missingAisles.length === 1
           ? (avail.missingAisles[0] === 'grocery' ? '🛒 Grocery' : '🍾 Liquor')
           : '🛒+🍾 Both';
+        const alreadySaved = isDiscover && savedNameSet.has(String(recipe.name || '').trim().toLowerCase());
+        const cardAttr = isDiscover ? `data-open-catalog="${esc(recipe.id)}"` : `data-open-recipe="${esc(recipe.id)}"`;
+        const subMeta = isDiscover
+          ? `${esc(recipe.baseSpirit || 'Mixed')} • ${esc((recipe.method || 'stir').toUpperCase())}${recipe.collection ? ` • ${esc(recipe.collection)}` : ''}`
+          : `${esc(recipe.baseSpirit || 'Mixed')} • ${esc((recipe.method || 'stir').toUpperCase())}${recipe.originType ? ` • ${esc(recipe.originType)}` : (recipe.source === 'ai' ? ' • ✨ AI' : (recipe.source === 'imported' ? (recipe.sourceType === 'instagram' ? ' • 📸 IG' : ' • 📥 Imported') : ''))}`;
+
         return `
-        <article data-open-recipe="${esc(recipe.id)}" class="cursor-pointer bg-bar-card border ${recipe.favorite ? 'border-rose-500/35' : 'border-bar-border'} hover:border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+        <article ${cardAttr} class="cursor-pointer bg-bar-card border ${!isDiscover && recipe.favorite ? 'border-rose-500/35' : (alreadySaved ? 'border-emerald-500/30' : 'border-bar-border')} hover:border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
           <div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="text-sm font-bold text-bar-cream leading-snug">${esc(recipe.name)}</h3>
-                <p class="text-[11px] text-amber-400/90 mt-0.5">${esc(recipe.baseSpirit || 'Mixed')} • ${esc((recipe.method || 'stir').toUpperCase())}${recipe.originType ? ` • ${esc(recipe.originType)}` : (recipe.source === 'ai' ? ' • ✨ AI' : (recipe.source === 'imported' ? (recipe.sourceType === 'instagram' ? ' • 📸 IG' : ' • 📥 Imported') : ''))}</p>
+                <p class="text-[11px] text-amber-400/90 mt-0.5">${subMeta}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${avail.ready
                   ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Ready</span>'
                   : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">${storeLabel} (${avail.missingCount})</span>`
                 }
-                ${isGuestMode() ? (recipe.favorite ? '<span class="text-xs">❤️</span>' : '') : `
+                ${isDiscover
+                  ? (alreadySaved
+                      ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✓ Saved</span>'
+                      : (guest ? '' : `<button type="button" data-save-catalog="${esc(recipe.id)}" title="Save to My Recipes" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">+ Save</button>`))
+                  : (guest ? (recipe.favorite ? '<span class="text-xs">❤️</span>' : '') : `
                 <button type="button" data-toggle-fav="${esc(recipe.id)}" title="${recipe.favorite ? 'Remove favorite' : 'Favorite recipe'}"
                   class="w-7 h-7 rounded-lg flex items-center justify-center transition ${recipe.favorite ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40' : 'bg-bar-elevated text-bar-muted hover:text-rose-300 border border-bar-border'}">
                   ${recipe.favorite ? '❤️' : '🤍'}
-                </button>`}
+                </button>`)}
               </div>
             </div>
             ${recipe.tagline ? `<p class="text-xs text-bar-muted mt-1.5 line-clamp-2">${esc(recipe.tagline)}</p>` : ''}
@@ -4847,6 +5027,12 @@
 
       // Recipe Style & Missing Ingredients panels only relevant for Drinks mode
       const isWine = state.aiMode === 'wine';
+      const catBadge = $('ai-catalog-badge');
+      if (catBadge) {
+        const showBadge = !isWine && state.catalog.length > 0;
+        catBadge.classList.toggle('hidden', !showBadge);
+        if (showBadge) catBadge.textContent = `📖 ${state.catalog.length} classics linked`;
+      }
       if ($('ai-style-panel')) $('ai-style-panel').classList.toggle('hidden', isWine);
       document.querySelectorAll('.ai-style-btn').forEach(btn => {
         const active = btn.dataset.aiStyle === state.aiRecipeStyle;
@@ -6217,9 +6403,12 @@ Return strict JSON with this exact schema:
     }
 
     // --- RECIPE DETAIL MODAL (STEP-BY-STEP SPEC + 🍸 BARTENDER MODE) ---
-    function openRecipeModal(recipeId) {
-      const recipe = state.recipes.find(r => r.id === recipeId);
+    function openRecipeModal(recipeId, isCatalog = false) {
+      const recipe = isCatalog
+        ? state.catalog.find(r => r.id === recipeId)
+        : state.recipes.find(r => r.id === recipeId);
       if (!recipe) return;
+      const alreadySavedInBar = isCatalog ? isCatalogRecipeSaved(recipe.name) : true;
       const avail = evaluateRecipeAvailability(recipe);
 
       // Default each main-liquor ingredient to the #1 flavor-matched bottle from current inventory
@@ -6255,15 +6444,20 @@ Return strict JSON with this exact schema:
                 <span class="px-2.5 py-1 rounded-full bg-bar-elevated text-amber-300 font-semibold">${esc(recipe.baseSpirit || 'Mixed')}</span>
                 <span class="px-2.5 py-1 rounded-full bg-bar-elevated text-bar-muted font-semibold uppercase">${esc(recipe.method || 'stir')}</span>
                 ${getOriginBadgeHtml(recipe.originType)}
+                ${(isCatalog && recipe.collection) ? `<span class="px-2.5 py-1 rounded-full bg-bar-elevated text-bar-cream border border-bar-border font-semibold">🧭 ${esc(recipe.collection)}</span>` : ''}
                 ${avail.ready
                   ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">Ready Tonight</span>'
                   : `<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 font-semibold">Missing ${avail.missingCount}</span>`
                 }
               </div>
-              ${isGuestMode() ? (recipe.favorite ? '<span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">❤️ House Favorite</span>' : '') : `
+              ${isCatalog
+                ? (alreadySavedInBar
+                    ? '<span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-semibold">✓ Saved in My Bar</span>'
+                    : (isGuestMode() ? '' : '<button type="button" id="btn-rec-save-top" class="px-3 py-1 rounded-full font-bold bg-amber-500 hover:bg-amber-400 text-bar-bg transition">+ Save to My Bar</button>'))
+                : (isGuestMode() ? (recipe.favorite ? '<span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">❤️ House Favorite</span>' : '') : `
               <button type="button" id="btn-rec-fav" class="px-3 py-1 rounded-full font-semibold border transition ${
                 recipe.favorite ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-bar-elevated text-bar-muted border-bar-border hover:text-rose-300'
-              }">${recipe.favorite ? '❤️ Favorited' : '🤍 Favorite'}</button>`}
+              }">${recipe.favorite ? '❤️ Favorited' : '🤍 Favorite'}</button>`)}
             </div>
 
             ${recipe.tagline ? `<p class="text-sm text-bar-muted">${esc(recipe.tagline)}</p>` : ''}
@@ -6346,7 +6540,11 @@ Return strict JSON with this exact schema:
             <div class="flex flex-wrap gap-2 pt-2 border-t border-bar-border">
               <button id="btn-rec-log" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bar-bg font-bold text-sm">🥃 Log This Pour</button>
               ${!avail.ready ? `<button id="btn-rec-restock" class="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 hover:bg-rose-500/25 text-rose-200 font-semibold">🛒 Add Missing</button>` : ''}
-              <button id="btn-rec-del" class="px-3 py-2.5 rounded-xl bg-bar-elevated text-bar-muted hover:text-rose-300">Delete</button>
+              ${isCatalog
+                ? (alreadySavedInBar
+                    ? '<span class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold flex items-center">✓ Saved</span>'
+                    : '<button id="btn-rec-save-catalog" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 hover:bg-emerald-500/30 text-emerald-200 font-bold">+ Save to My Bar</button>')
+                : '<button id="btn-rec-del" class="px-3 py-2.5 rounded-xl bg-bar-elevated text-bar-muted hover:text-rose-300">Delete</button>'}
             </div>`}
           </div>
 
@@ -6575,7 +6773,7 @@ Return STRICT JSON:
         openLogPourModal({
           drinkName: recipe.name,
           drinkType: 'drink',
-          recipeId: recipe.id,
+          recipeId: isCatalog ? '' : recipe.id,
           bottlesUsed: avail.ingredientsWithStatus
             .filter(i => !i.optional)
             .map((i, idx) => (i.isMainLiquor && chosenBottles[idx]) ? chosenBottles[idx] : i.name)
@@ -6583,29 +6781,40 @@ Return STRICT JSON:
         });
       };
 
-      $('btn-rec-fav').addEventListener('click', async () => {
-        const nextFav = !recipe.favorite;
-        await updateDoc(doc(db, 'homebar_households', state.householdId, 'recipes', recipe.id), { favorite: nextFav });
-        recipe.favorite = nextFav;
-        showToast(nextFav ? `Favorited "${recipe.name}" ❤️` : `Removed from favorites`);
-        openRecipeModal(recipe.id);
-      });
+      if (isCatalog) {
+        const handleSaveCat = async () => {
+          const newId = await saveCatalogRecipeToBar(recipe.id);
+          if (newId) openRecipeModal(recipe.id, true);
+        };
+        if ($('btn-rec-save-top')) $('btn-rec-save-top').addEventListener('click', handleSaveCat);
+        if ($('btn-rec-save-catalog')) $('btn-rec-save-catalog').addEventListener('click', handleSaveCat);
+      } else if ($('btn-rec-fav')) {
+        $('btn-rec-fav').addEventListener('click', async () => {
+          const nextFav = !recipe.favorite;
+          await updateDoc(doc(db, 'homebar_households', state.householdId, 'recipes', recipe.id), { favorite: nextFav });
+          recipe.favorite = nextFav;
+          showToast(nextFav ? `Favorited "${recipe.name}" ❤️` : `Removed from favorites`);
+          openRecipeModal(recipe.id, false);
+        });
+      }
 
       $('btn-rec-log').addEventListener('click', openLogForThisRecipe);
       if ($('btn-bm-log')) $('btn-bm-log').addEventListener('click', openLogForThisRecipe);
 
-      if (!avail.ready) {
+      if (!avail.ready && $('btn-rec-restock')) {
         $('btn-rec-restock').addEventListener('click', async () => {
           await addItemsToGroceryList(avail.missing, `For: ${recipe.name}`);
         });
       }
 
-      $('btn-rec-del').addEventListener('click', async () => {
-        if (!confirm(`Delete recipe "${recipe.name}"?`)) return;
-        await deleteDoc(doc(db, 'homebar_households', state.householdId, 'recipes', recipe.id));
-        showToast('Recipe deleted');
-        closeModal();
-      });
+      if (!isCatalog && $('btn-rec-del')) {
+        $('btn-rec-del').addEventListener('click', async () => {
+          if (!confirm(`Delete recipe "${recipe.name}"?`)) return;
+          await deleteDoc(doc(db, 'homebar_households', state.householdId, 'recipes', recipe.id));
+          showToast('Recipe deleted');
+          closeModal();
+        });
+      }
     }
 
     // --- ADD CUSTOM RECIPE MODAL ---
@@ -7199,7 +7408,7 @@ Return STRICT JSON matching this exact schema:
     {
       "name": "Drink Name",
       "tagline": "Short 1-sentence flavor description",
-      "baseSpirit": "Bourbon | Rye | Gin | Vodka | Tequila | Rum | Liqueur",
+      "baseSpirit": "Bourbon | Rye | Scotch | Gin | Vodka | Tequila | Mezcal | Rum | Brandy | Liqueur",
       "method": "stir | shake | build | hot",
       "ingredients": [
         { "amount": "2", "unit": "oz", "name": "Generic base spirit OR exact modifier/mixer name", "spiritType": "Bourbon | Rye | Gin | Vodka | Tequila | Mezcal | Rum | Scotch | Brandy | empty string", "optional": false }
@@ -8635,6 +8844,76 @@ If no drink recipe is present, return { "recipes": [] }.`;
       throw lastError || new Error('All Gemini models failed to respond.');
     }
 
+    // --- LOCAL CATALOG PRE-FILTER FOR AI MIXER (0 FIRESTORE READS, COMPACT TOKEN PAYLOAD) ---
+    function buildCatalogShortlistForAI({ userText = '', allowMissing = false, storeType = 'both', expiringNames = [], maxItems = 18 } = {}) {
+      if (!state.catalog.length) return [];
+      const q = String(userText || '').toLowerCase();
+      const tokens = q.split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !['the', 'and', 'for', 'with', 'that', 'this', 'from', 'something', 'drink', 'drinks', 'cocktail', 'cocktails', 'make', 'tonight', 'using', 'bar', 'want', 'give', 'suggest', 'recipe'].includes(w));
+      const expLow = expiringNames.map(n => String(n || '').toLowerCase());
+      const mentionsSpecificSpirit = SPIRIT_FILTER_OPTIONS.some(sp => q.includes(sp.toLowerCase()));
+
+      const scored = [];
+      for (const r of state.catalog) {
+        const avail = evaluateRecipeAvailability(r);
+        if (!allowMissing && !avail.ready) continue;
+        if (allowMissing && !avail.ready) {
+          if (avail.missingCount > 2) continue;
+          if (storeType === 'grocery' && !avail.missingAisles.every(a => a === 'grocery')) continue;
+          if (storeType === 'liquor' && !avail.missingAisles.every(a => a === 'liquor')) continue;
+        }
+
+        let score = avail.ready ? 12 : (avail.missingCount === 1 ? 6 : 2);
+        const nameLow = String(r.name || '').toLowerCase();
+        if (q.includes(nameLow) && nameLow.length >= 4) score += 20;
+
+        const hay = [
+          nameLow,
+          String(r.baseSpirit || '').toLowerCase(),
+          String(r.method || '').toLowerCase(),
+          String(r.tagline || '').toLowerCase(),
+          ...(r.tags || []).map(t => String(t).toLowerCase()),
+          ...(r.ingredients || []).map(i => String(i.name || '').toLowerCase())
+        ].join(' ');
+
+        for (const tok of tokens) {
+          if (hay.includes(tok)) score += 4;
+        }
+
+        if (expLow.length) {
+          const usesExpiring = (r.ingredients || []).some(i => {
+            const iLow = String(i.name || '').toLowerCase();
+            return iLow.length >= 4 && expLow.some(e => e.includes(iLow) || iLow.includes(e));
+          });
+          if (usesExpiring) score += 7;
+        }
+
+        if (String(r.collection || '').startsWith('IBA')) score += 1.5;
+        scored.push({ r, avail, score });
+      }
+
+      scored.sort((a, b) => b.score - a.score || (a.r.name || '').localeCompare(b.r.name || ''));
+
+      // Keep spirit diversity when the prompt doesn't target one specific base spirit
+      const picked = [];
+      const perSpirit = {};
+      const cap = mentionsSpecificSpirit ? maxItems : Math.max(4, Math.ceil(maxItems / 4));
+      for (const entry of scored) {
+        if (picked.length >= maxItems) break;
+        const sp = entry.r.baseSpirit || 'Mixed';
+        if ((perSpirit[sp] || 0) >= cap) continue;
+        perSpirit[sp] = (perSpirit[sp] || 0) + 1;
+        picked.push(entry);
+      }
+
+      return picked.map(({ r, avail }) => {
+        const spec = (r.ingredients || [])
+          .map(i => `${i.amount || ''}${i.unit ? ' ' + i.unit : ''} ${i.name}${i.optional ? ' (opt)' : ''}`.trim())
+          .join(', ');
+        const status = avail.ready ? 'READY' : `MISSING: ${avail.missing.join(', ')}`;
+        return `- ${r.name} [${r.originType || 'Classic'} | ${r.baseSpirit} | ${r.method} | ${status}]: ${spec}`;
+      });
+    }
+
     async function sendAiPrompt(userText) {
       if (state.aiBusy) return;
       const isWine = state.aiMode === 'wine';
@@ -8715,6 +8994,13 @@ Include 1 to 3 wine picks whenever appropriate.`;
           const jiggerListLabel = getHouseholdJiggers(state.household).map(formatJiggerLabel).join(', ');
           const ownedTools = (state.household?.barTools || []).map(id => BAR_TOOLS_OPTIONS.find(t => t.id === id)?.label).filter(Boolean);
           const dp = savedProf?.drinksProfile;
+          const catalogShortlist = buildCatalogShortlistForAI({
+            userText,
+            allowMissing,
+            storeType,
+            expiringNames: expiringSoon.map(i => i.name),
+            maxItems: recipeStyle === 'riffs' ? 8 : 20
+          });
 
           let missingRule = 'ALLOW MISSING INGREDIENTS IS OFF (STRICT): ONLY use ingredients from CURRENT IN-STOCK BAR INVENTORY (plus ice/water). Every ingredient must have inStock: true and missingIngredients MUST be [].';
           if (allowMissing) {
@@ -8750,12 +9036,15 @@ ${expiringSoon.length ? expiringSoon.map(i => `- ${i.name} (peak/expiry: ${i.exp
 MISSING INGREDIENTS RULE:
 ${missingRule}
 
-RECIPE STYLE RULE:
+${catalogShortlist.length ? `VERIFIED REFERENCE CATALOG MATCHES (pre-filtered against this bar & request):
+${catalogShortlist.join('\n')}
+
+` : ''}RECIPE STYLE RULE:
 ${recipeStyle === 'classics'
-  ? 'CLASSICS ONLY (STRICT): ONLY recommend established, real-world published classic or modern-classic cocktails (e.g. Paper Plane, Boulevardier, Last Word, Bee\'s Knees, Jungle Bird, Revolver, Gold Rush, Lion\'s Tail, Corpse Reviver #2, Trinidad Sour, etc.) using canonical specs. Do NOT invent new original recipes. Set "originType" to "Classic" or "Modern Classic".'
+  ? 'CLASSICS ONLY (STRICT): Prioritize verified recipes from VERIFIED REFERENCE CATALOG MATCHES above whenever one fits the user\'s request—keep their exact canonical ingredient ratios and measurements verbatim. Only fall back to other established real-world published classics if none in the shortlist fit the request. Do NOT invent new original recipes. Set "originType" to "Classic" or "Modern Classic".'
   : recipeStyle === 'riffs'
-    ? 'CREATIVE RIFFS: Focus on original cocktails or thoughtful riffs tailored specifically to the user\'s exact bottles, liqueurs, bitters, and flavor notes. Set "originType" to "AI Riff".'
-    : 'ANY STYLE: Suggest the best mix of established real-world classics and tailored original riffs for the request. Accurately label every recipe\'s "originType" as "Classic", "Modern Classic", or "AI Riff".'}
+    ? 'CREATIVE RIFFS: Focus on original cocktails or thoughtful riffs tailored specifically to the user\'s exact bottles, liqueurs, bitters, expiring items, and flavor notes. You may use VERIFIED REFERENCE CATALOG MATCHES above as proven structural templates/ratios to riff on. Set "originType" to "AI Riff".'
+    : 'ANY STYLE: Suggest the best mix of verified classics from VERIFIED REFERENCE CATALOG MATCHES (keeping their canonical ratios verbatim when picked) and tailored original riffs for the request. Accurately label every recipe\'s "originType" as "Classic", "Modern Classic", or "AI Riff".'}
 
 BASE SPIRIT NAMING RULE:
 For main base spirits (Bourbon, Rye Whiskey, Gin, Vodka, Blanco Tequila, Reposado Tequila, Mezcal, Aged Rum, Light Rum, Scotch, Brandy), use the GENERIC spirit name in ingredients[].name (e.g. "Bourbon", not "Heaven Hill BiB") so saved recipes stay reusable as inventory rotates. Then put your specific bottle pick from CURRENT IN-STOCK BAR INVENTORY (matching its flavor notes & proof to the cocktail) in "recommendedBottle" and explain the pairing in "recommendedReason". Keep specific liqueurs, amari, vermouths, and bitters named specifically (e.g. "Amaro Nonino", "St. Elizabeth Allspice Dram").
@@ -8767,7 +9056,7 @@ Return STRICT JSON matching this schema:
     {
       "name": "Drink Name",
       "tagline": "Short flavor tagline",
-      "baseSpirit": "Bourbon | Rye | Gin | Vodka | Tequila | Rum | Liqueur",
+      "baseSpirit": "Bourbon | Rye | Scotch | Gin | Vodka | Tequila | Mezcal | Rum | Brandy | Liqueur",
       "method": "stir | shake | build | hot",
       "originType": "Classic | Modern Classic | AI Riff",
       "recommendedBottle": "Best matching bottle name from CURRENT IN-STOCK BAR INVENTORY (or empty string)",
@@ -9196,7 +9485,26 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
       renderInventoryTab();
     });
 
-    // Recipes filters & consistent Store-Type selector
+    // Recipes Sub-Tab Toggle (My Recipes | Discover), Collection Filter & Store-Type selector
+    document.querySelectorAll('.rec-subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.recSubtab === 'discover' ? 'discover' : 'mine';
+        if (state.recSubTab === next) return;
+        state.recSubTab = next;
+        pushNavState();
+        renderRecipesTab();
+      });
+    });
+
+    if ($('discover-collection-filters')) {
+      $('discover-collection-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-disc-col]');
+        if (!btn) return;
+        state.discoverCollection = btn.dataset.discCol;
+        renderRecipesTab();
+      });
+    }
+
     $('recipe-search').addEventListener('input', (e) => { state.recSearch = e.target.value; renderRecipesTab(); });
     $('btn-add-recipe').addEventListener('click', openNewRecipeModal);
     $('btn-import-recipe').addEventListener('click', () => openImportRecipeModal());
@@ -9862,8 +10170,18 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
         return;
       }
 
+      const saveCatBtn = e.target.closest('[data-save-catalog]');
+      if (saveCatBtn) {
+        e.stopPropagation();
+        await saveCatalogRecipeToBar(saveCatBtn.dataset.saveCatalog);
+        return;
+      }
+
+      const catCard = e.target.closest('[data-open-catalog]');
+      if (catCard) { openRecipeModal(catCard.dataset.openCatalog, true); return; }
+
       const recCard = e.target.closest('[data-open-recipe]');
-      if (recCard) { openRecipeModal(recCard.dataset.openRecipe); return; }
+      if (recCard) { openRecipeModal(recCard.dataset.openRecipe, false); return; }
 
       // Taste profile recommended wine -> add to Grocery List
       const tasteBottle = e.target.closest('[data-taste-add-bottle]');
@@ -9997,6 +10315,7 @@ For wineProfile.recommendedBottles, suggest 4 specific bottles across varied eve
     bindAutoExpand(document);
     captureUrlInviteParam();
     captureIncomingShareParams();
+    loadRecipeCatalog();
 
     onAuthStateChanged(auth, (user) => {
       if (authFlowBusy) return;

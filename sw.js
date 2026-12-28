@@ -15,7 +15,7 @@
 - ============================================================================
  */
 
-const CACHE_NAME = 'home-bar-v1.18';
+const CACHE_NAME = 'home-bar-v1.19';
 const SHARE_CACHE = 'home-bar-share-v1';
 const ASSETS = [
   './',
